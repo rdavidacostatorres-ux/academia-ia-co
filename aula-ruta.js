@@ -106,6 +106,26 @@ function textoLista(texto) {
   if (lineas.length && lineas.every(l => vin.test(l))) return `<ul>${lineas.map(l => `<li>${esc(l.replace(vin, ''))}</li>`).join('')}</ul>`;
   return A().markdown(texto);
 }
+/* ------------------------------------------------------------ portadas */
+// Cada curso tiene portada: la imagen que suba el docente o, si no hay, una generada con la marca.
+const TONOS = [['#a92b32', '#5a1519'], ['#33353d', '#15161a'], ['#8f2431', '#3b1218'], ['#b9454d', '#6b1c23'], ['#5b2a33', '#22121a']];
+const iniciales = nombre => String(nombre || '').split(/\s+/).filter(p => p.length > 2 || /^[A-ZÁÉÍÓÚ]/.test(p)).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'A';
+const logoUrl = () => document.querySelector('.logo-img-small')?.src || 'logo.png';
+function portada(curso) {
+  const [c1, c2] = TONOS[Math.abs(Number(curso.id) || 0) % TONOS.length];
+  return `<div class="portada" style="--p1:${c1};--p2:${c2}">
+    <div class="portada-gen" aria-hidden="true">
+      <span class="portada-gen-logo"><img src="${esc(logoUrl())}" alt=""></span>
+      <strong>${esc(iniciales(curso.nombre))}</strong>
+    </div>
+    ${curso.imagen_url ? `<img class="portada-img" data-portada="${esc(curso.imagen_url)}" alt="">` : ''}
+  </div>`;
+}
+function cambiarPortada(id) {
+  const curso = A().cursos.find(c => mismo(c.id, id));
+  if (curso) abrirAjustes(curso);
+}
+
 const horasTexto = min => `${min ? (min / 60).toFixed(min % 60 === 0 ? 0 : 1).replace('.', ',') : 0} h`;
 
 /* ======================================================= MÓDULO (estudiante) */
@@ -397,7 +417,7 @@ async function renderPresentacion() {
   const empezado = r.porcentaje > 0;
   caja.innerHTML = `
     <header class="ruta-portada">
-      ${curso.imagen_url ? `<div class="ruta-portada-img"><img data-portada="${esc(curso.imagen_url)}" alt=""></div>` : ''}
+      <div class="ruta-portada-img">${portada(curso)}</div>
       <div class="ruta-portada-texto">
         <h2>${esc(curso.nombre)}</h2>
         <ul class="ruta-datos">
@@ -490,7 +510,7 @@ async function renderInicio() {
     const acc = a.accesos.find(z => mismo(z.curso_id, enCurso.id));
     tarjetaContinuar = `
       <article class="ruta-continuar">
-        ${enCurso.imagen_url ? `<div class="ruta-portada-img"><img data-portada="${esc(enCurso.imagen_url)}" alt=""></div>` : ''}
+        <div class="ruta-portada-img">${portada(enCurso)}</div>
         <div>
           <span class="ruta-continuar-eti">${r.porcentaje > 0 ? 'Continúa donde quedaste' : 'Empieza tu curso'}</span>
           <h3>${esc(enCurso.nombre)}</h3>
@@ -732,11 +752,12 @@ function abrirModulo(m) {
 }
 
 function abrirAjustes(curso) {
-  const capa = dialogo('Ajustes del curso', `
+  const capa = dialogo('Portada y ajustes del curso', `
     <form class="ruta-form">
       <div class="ruta-ajuste-portada">
-        <div class="ruta-portada-img" id="ruta-prev-portada">${curso.imagen_url ? `<img data-portada="${esc(curso.imagen_url)}" alt="Portada actual">` : '<span>Sin portada</span>'}</div>
-        <label>Imagen de portada <small>(JPG o PNG, horizontal, máx. 5 MB)</small><input type="file" name="portada" accept="image/png,image/jpeg,image/webp"></label>
+        <div class="ruta-portada-img" id="ruta-prev-portada">${portada(curso)}</div>
+        <p class="ruta-paso-ayuda">${curso.imagen_url ? 'Esta es la portada actual.' : 'Mientras no subas una imagen, el curso usa esta portada con el logo de AcademIA.'}</p>
+        <label>Subir imagen de portada <small>(JPG o PNG horizontal, ideal 1600×700, máx. 5 MB)</small><input type="file" name="portada" accept="image/png,image/jpeg,image/webp"></label>
         ${curso.imagen_url ? '<label class="ruta-check"><input type="checkbox" name="quitar"> Quitar la portada</label>' : ''}
       </div>
       <label class="ruta-check"><input type="checkbox" name="secuencial" ${curso.modulos_secuenciales ? 'checked' : ''}>
@@ -746,7 +767,7 @@ function abrirAjustes(curso) {
   A().portadas(capa);
   $('[name="portada"]', capa).addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
-    $('#ruta-prev-portada').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="Nueva portada">`;
+    $('#ruta-prev-portada').innerHTML = `<div class="portada"><img class="portada-img" src="${URL.createObjectURL(f)}" alt="Nueva portada"></div>`;
   });
   $('form', capa).addEventListener('submit', async e => {
     e.preventDefault();
@@ -884,11 +905,80 @@ function alActualizar() {
   if ($('#inicio-section')?.classList.contains('active')) renderInicio();
 }
 
+/* ======================================================= PANEL LATERAL (estilo Gestión) */
+const ENLACES = {
+  student: [['fa-clock', 'Mi horario', 'gestion.html#mi-horario'], ['fa-wallet', 'Estado de cuenta', 'gestion.html#mi-cuenta'], ['fa-headset', 'Soporte', 'gestion.html#mi-soporte']],
+  teacher: [['fa-clock', 'Mi horario', 'gestion.html#horarios'], ['fa-user-clock', 'Mis horas', 'gestion.html#horas'], ['fa-headset', 'Soporte', 'gestion.html#mi-soporte']],
+  admin: [['fa-chart-line', 'Resumen', 'gestion.html#resumen'], ['fa-users-gear', 'Usuarios y perfiles', 'gestion.html#usuarios'], ['fa-user-graduate', 'Matrículas', 'gestion.html#matriculas'],
+    ['fa-calendar-week', 'Horarios', 'gestion.html#horarios'], ['fa-file-invoice-dollar', 'Facturas', 'gestion.html#facturas'], ['fa-briefcase', 'Todo Gestión', 'gestion.html']],
+};
+function armarPanel() {
+  const a = A();
+  const menu = $('.sidebar .main-menu');
+  if (!menu || !a?.rol || menu.dataset.panel) return;
+  menu.dataset.panel = '1';
+  document.body.classList.add('panel-gestion');
+  const rol = ['admin', 'administracion', 'administrador'].includes(String(a.rol).toLowerCase()) ? 'admin' : String(a.rol).toLowerCase() === 'teacher' ? 'teacher' : 'student';
+  // Marca de la cabecera: logo + "AcademIA Aula", como en Gestión
+  const cab = $('.sidebar .sidebar-header');
+  if (cab && !cab.querySelector('.panel-marca')) cab.insertAdjacentHTML('beforeend', '<span class="panel-marca"><strong>AcademIA</strong> Aula</span>');
+  // Cada opción sabe a qué sección lleva (para marcar la activa)
+  menu.querySelectorAll('.menu-item[onclick]').forEach(li => {
+    const m = li.getAttribute('onclick').match(/mostrarSeccion\('([^']+)'\)/);
+    if (m) { li.dataset.seccion = m[1]; li.setAttribute('role', 'link'); li.tabIndex = 0; }
+  });
+  const grupo = (texto, antesDe) => {
+    const li = document.createElement('li');
+    li.className = 'panel-grupo'; li.setAttribute('role', 'presentation'); li.textContent = texto;
+    if (antesDe) antesDe.before(li); else menu.appendChild(li);
+    return li;
+  };
+  const enlace = ([icono, texto, href]) => {
+    const li = document.createElement('li');
+    li.className = 'menu-item panel-enlace';
+    li.innerHTML = `<a href="${href}"><i class="fas ${icono}" aria-hidden="true"></i><span>${esc(texto)}</span></a>`;
+    menu.appendChild(li);
+  };
+  const id = x => menu.querySelector(`[data-seccion="${x}"]`);
+  if (rol === 'student') {
+    grupo('Aprendizaje', id('inicio'));
+    grupo('Mi cuenta', id('perfil'));
+    ENLACES.student.forEach(enlace);
+  } else {
+    grupo('Aula', id('cursos'));
+    const acerca = id('acerca');
+    grupo(rol === 'admin' ? 'Gestión' : 'Mi trabajo');
+    ENLACES[rol].forEach(enlace);
+    if (acerca) { grupo('General'); menu.appendChild(acerca); }
+  }
+  marcarActivo();
+}
+
+function marcarActivo() {
+  const actual = document.querySelector('main section.active, #inicio-section.active, #cursos-section.active, #curso-detalle-section.active')?.id?.replace('-section', '') || '';
+  const clave = { 'curso-detalle': 'cursos', 'crear-curso': 'cursos' }[actual] || actual;
+  document.querySelectorAll('.sidebar .menu-item[data-seccion]').forEach(li => {
+    const activo = li.dataset.seccion === clave;
+    li.classList.toggle('active', activo);
+    if (activo) li.setAttribute('aria-current', 'page'); else li.removeAttribute('aria-current');
+  });
+}
+
 /* --------------------------------------------------------- arranque */
 window.aulaRuta = {
-  renderInicio, renderModulos, renderEditor, renderPresentacion, alActualizar, repintar: repintarContenido,
+  renderInicio, renderModulos, renderEditor, renderPresentacion, alActualizar, repintar: repintarContenido, portada, cambiarPortada,
   get vistaEstudiante() { return vistaEstudiante; },
 };
+
+(function esperarPanel() {
+  if (A()?.rol && document.querySelector('.sidebar .main-menu')) { armarPanel(); return; }
+  setTimeout(esperarPanel, 200);
+})();
+window.addEventListener('hashchange', marcarActivo);
+document.addEventListener('keydown', e => {
+  const li = e.target.closest?.('.sidebar .menu-item[data-seccion]');
+  if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); }
+});
 
 (function enganchar() {
   if (typeof window.resolverTest !== 'function' || !document.getElementById('modal')) return setTimeout(enganchar, 100);

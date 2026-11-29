@@ -2110,7 +2110,8 @@ function renderizarCursos() {
       cursoElement.className = 'course-card';
       const acceso = accesosCurso.find(item => String(item.curso_id) === String(curso.id));
       cursoElement.innerHTML = `
-        ${curso.imagen_url ? `<div class="course-cover"><img data-portada="${escaparHtml(curso.imagen_url)}" alt="" loading="lazy"></div>` : ''}
+        <div class="course-cover">${window.aulaRuta?.portada ? window.aulaRuta.portada(curso) : ''}
+          ${puedeEditar ? `<button type="button" class="course-cover-btn" onclick="window.aulaRuta?.cambiarPortada(${curso.id})" aria-label="Cambiar portada de ${escaparHtml(curso.nombre)}"><i class="fas fa-camera" aria-hidden="true"></i> Portada</button>` : ''}</div>
         <div class="course-body" style="${headerStyle}">
           <div class="course-accent" style="background-color:${colorCurso}"></div>
           <div class="course-heading">
@@ -2202,8 +2203,9 @@ async function obtenerUrlPortada(valor) {
 
 async function cargarPortadasCursos(raiz = document) {
   for (const img of raiz.querySelectorAll('img[data-portada]')) {
+    img.addEventListener('error', () => img.remove(), { once: true });
     const url = await obtenerUrlPortada(img.dataset.portada);
-    if (url) img.src = url; else img.closest('.course-cover, .ruta-portada-img')?.remove();
+    if (url) img.src = url; else img.remove();   // queda visible la portada generada que está debajo
   }
 }
 
