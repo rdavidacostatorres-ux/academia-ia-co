@@ -487,3 +487,11 @@ body.student-role .sidebar .main-menu .extended-menu-item { display: none !impor
 .portada-field label small { font-weight: 400; color: #6b6468; }
 .portada-field input[type="file"] { font: inherit; font-size: .9rem; padding: 8px; border: 1px dashed #d8a7aa; border-radius: 10px; background: #fffafa; max-width: 100%; }
 .portada-ayuda { color: #6b6468; font-size: .82rem; }
+
+/* Portada y cabecera con el mismo logo de Gestión: emblema + "AcademIA" */
+.portada-logo { display: flex !important; align-items: center; justify-content: center; gap: 4cqi; padding: 6% 8%; }
+.portada-logo img { width: auto !important; height: 56% !important; max-height: 150px; max-width: none !important; object-fit: contain; flex: none; }
+.portada-marca { font-family: Manrope, "DM Sans", sans-serif; font-size: clamp(1.1rem, 8cqi, 2.6rem); line-height: 1; color: #25262c; letter-spacing: -.015em; white-space: nowrap; }
+.portada-marca strong { color: #a92b32; font-weight: 800; }
+body.panel-gestion .sidebar .sidebar-header img { height: 36px !important; width: 36px !important; max-width: 36px !important; object-fit: contain; }
+.panel-marca { font-size: 1.12rem; letter-spacing: -.01em; }

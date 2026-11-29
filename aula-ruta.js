@@ -108,10 +108,10 @@ function textoLista(texto) {
 }
 /* ------------------------------------------------------------ portadas */
 // Cada curso tiene portada: la imagen que suba el docente o, si no hay, el logo de AcademIA.
-const logoUrl = () => document.querySelector('.logo-img-small')?.src || 'logo.png';
+const logoUrl = () => document.querySelector('.logo-img-small')?.src || document.querySelector('link[rel="icon"]')?.href || 'logo-final.png';
 function portada(curso) {
   return `<div class="portada">
-    <div class="portada-logo" aria-hidden="true"><img src="${esc(logoUrl())}" alt=""></div>
+    <div class="portada-logo" aria-hidden="true"><img src="${esc(logoUrl())}" alt=""><span class="portada-marca"><strong>AcademIA</strong> Aula</span></div>
     ${curso.imagen_url ? `<img class="portada-img" data-portada="${esc(curso.imagen_url)}" alt="">` : ''}
   </div>`;
 }
