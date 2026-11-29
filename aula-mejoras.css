@@ -125,4 +125,8 @@
 }
 
 /* ---------- Sin duplicados: crear usuarios va en Gestión y crear curso en su propia sección ---------- */
-[onclick="mostrarSeccion('configuracion')"], #configuracion-section { display: none !important; }
+[onclick="mostrarSeccion('configuracion')"] { display: none !important; }
+/* "Configuración" queda solo para crear cursos: los usuarios se crean en Gestión → Usuarios y perfiles */
+#configuracion-section > .page-title-card, #configuracion-section #admin-panel { display: none !important; }
+#configuracion-section .config-admin-grid { display: block !important; }
+#configuracion-section #crear-curso-section { max-width: 760px; }

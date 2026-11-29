@@ -977,10 +977,13 @@ async function agregarCurso(event) {
   const nombre = document.getElementById('cursoNombre').value.trim();
   const descripcion = document.getElementById('cursoDescripcion').value.trim();
   const color = document.getElementById('cursoColor').value;
+  const portada = document.getElementById('cursoPortada')?.files?.[0] || null;
   if (!nombre) {
     mostrarToast('El nombre del curso es obligatorio', 'warning');
     return;
   }
+  const errorPortada = validarImagenPortada(portada);
+  if (errorPortada) return mostrarToast(errorPortada, 'warning');
   const formulario = event.currentTarget;
   boton.disabled = true;
   try {
@@ -991,6 +994,13 @@ async function agregarCurso(event) {
       .select()
       .single();
     if (error) throw error;
+    if (portada) {
+      try {
+        data.imagen_url = await subirPortadaCurso(data.id, portada);
+      } catch (e) {
+        mostrarToast('El curso se creó, pero la portada no se pudo subir: ' + e.message + '. Puedes subirla desde el botón "Portada".', 'warning');
+      }
+    }
     cursos.push(data);
     formulario.reset();
     renderizarCursos();
@@ -2207,6 +2217,29 @@ async function cargarPortadasCursos(raiz = document) {
     const url = await obtenerUrlPortada(img.dataset.portada);
     if (url) img.src = url; else img.remove();   // queda visible la portada generada que está debajo
   }
+}
+
+function validarImagenPortada(archivo) {
+  if (!archivo) return '';
+  if (!/^image\/(png|jpe?g|webp)$/i.test(archivo.type)) return 'La portada debe ser una imagen JPG, PNG o WebP.';
+  if (archivo.size > 5 * 1048576) return 'La imagen de portada supera 5 MB.';
+  return '';
+}
+
+// Sube la imagen al almacenamiento del aula y la deja como portada del curso
+async function subirPortadaCurso(cursoId, archivo) {
+  const error = validarImagenPortada(archivo);
+  if (error) throw new Error(error);
+  const ext = ({ 'image/png': 'png', 'image/webp': 'webp' }[archivo.type]) || 'jpg';
+  const ruta = `cursos/${cursoId}/portada-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const { error: e1 } = await supabase.storage.from('archivos').upload(ruta, archivo, { contentType: archivo.type });
+  if (e1) throw e1;
+  const { error: e2 } = await supabase.from('cursos').update({ imagen_url: ruta }).eq('id', cursoId);
+  if (e2) { await supabase.storage.from('archivos').remove([ruta]); throw e2; }
+  const curso = cursos.find(c => String(c.id) === String(cursoId));
+  if (curso) curso.imagen_url = ruta;
+  if (cursoActual && String(cursoActual.id) === String(cursoId)) cursoActual.imagen_url = ruta;
+  return ruta;
 }
 
 async function registrarAccesoCurso(cursoId, moduloId) {
@@ -8216,7 +8249,7 @@ window.__aula = {
   barra: renderizarBarraProgreso, reproductor: renderizarReproductorCapsula, markdown: previsualizarMarkdown,
   url: normalizarUrlRecurso, aprobacion: obtenerPorcentajeAprobacion, aprueba: intentoApruebaTest,
   completado: contenidoEstaCompletado, haceCuanto: formatearHaceCuanto, portadas: cargarPortadasCursos,
-  urlPortada: obtenerUrlPortada, registrarAcceso: registrarAccesoCurso, requisitosCertificado: obtenerRequisitosCertificado,
+  urlPortada: obtenerUrlPortada, subirPortada: subirPortadaCurso, validarPortada: validarImagenPortada, registrarAcceso: registrarAccesoCurso, requisitosCertificado: obtenerRequisitosCertificado,
   profesores: obtenerProfesoresCurso, toast: mostrarToast, escapar: escaparHtml,
   refrescar: async () => { renderizarCursos(); await renderizarAprendizaje(); await renderizarPresentacionCurso(); },
   recargar: async () => { await cargarDatos(currentUserRole); if (cursoActual) cursoActual = cursos.find(c => String(c.id) === String(cursoActual.id)) || cursoActual; }

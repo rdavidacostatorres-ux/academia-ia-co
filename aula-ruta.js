@@ -107,17 +107,11 @@ function textoLista(texto) {
   return A().markdown(texto);
 }
 /* ------------------------------------------------------------ portadas */
-// Cada curso tiene portada: la imagen que suba el docente o, si no hay, una generada con la marca.
-const TONOS = [['#a92b32', '#5a1519'], ['#33353d', '#15161a'], ['#8f2431', '#3b1218'], ['#b9454d', '#6b1c23'], ['#5b2a33', '#22121a']];
-const iniciales = nombre => String(nombre || '').split(/\s+/).filter(p => p.length > 2 || /^[A-ZÁÉÍÓÚ]/.test(p)).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'A';
+// Cada curso tiene portada: la imagen que suba el docente o, si no hay, el logo de AcademIA.
 const logoUrl = () => document.querySelector('.logo-img-small')?.src || 'logo.png';
 function portada(curso) {
-  const [c1, c2] = TONOS[Math.abs(Number(curso.id) || 0) % TONOS.length];
-  return `<div class="portada" style="--p1:${c1};--p2:${c2}">
-    <div class="portada-gen" aria-hidden="true">
-      <span class="portada-gen-logo"><img src="${esc(logoUrl())}" alt=""></span>
-      <strong>${esc(iniciales(curso.nombre))}</strong>
-    </div>
+  return `<div class="portada">
+    <div class="portada-logo" aria-hidden="true"><img src="${esc(logoUrl())}" alt=""></div>
     ${curso.imagen_url ? `<img class="portada-img" data-portada="${esc(curso.imagen_url)}" alt="">` : ''}
   </div>`;
 }
@@ -756,7 +750,7 @@ function abrirAjustes(curso) {
     <form class="ruta-form">
       <div class="ruta-ajuste-portada">
         <div class="ruta-portada-img" id="ruta-prev-portada">${portada(curso)}</div>
-        <p class="ruta-paso-ayuda">${curso.imagen_url ? 'Esta es la portada actual.' : 'Mientras no subas una imagen, el curso usa esta portada con el logo de AcademIA.'}</p>
+        <p class="ruta-paso-ayuda">${curso.imagen_url ? 'Esta es la portada actual.' : 'Mientras no subas una imagen, el curso usa el logo de AcademIA como portada.'}</p>
         <label>Subir imagen de portada <small>(JPG o PNG horizontal, ideal 1600×700, máx. 5 MB)</small><input type="file" name="portada" accept="image/png,image/jpeg,image/webp"></label>
         ${curso.imagen_url ? '<label class="ruta-check"><input type="checkbox" name="quitar"> Quitar la portada</label>' : ''}
       </div>
@@ -767,6 +761,8 @@ function abrirAjustes(curso) {
   A().portadas(capa);
   $('[name="portada"]', capa).addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
+    const problema = A().validarPortada(f);
+    if (problema) { e.target.value = ''; return toast(problema, 'warning'); }
     $('#ruta-prev-portada').innerHTML = `<div class="portada"><img class="portada-img" src="${URL.createObjectURL(f)}" alt="Nueva portada"></div>`;
   });
   $('form', capa).addEventListener('submit', async e => {
@@ -776,12 +772,8 @@ function abrirAjustes(curso) {
     const cambios = { modulos_secuenciales: f.get('secuencial') === 'on' };
     const archivo = f.get('portada');
     if (archivo && archivo.size) {
-      if (archivo.size > 5 * 1048576) { boton.disabled = false; boton.textContent = 'Guardar ajustes'; return toast('La imagen supera 5 MB.', 'warning'); }
-      const ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const ruta = `cursos/${curso.id}/portada-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-      const { error } = await supabase.storage.from('archivos').upload(ruta, archivo, { contentType: archivo.type });
-      if (error) { boton.disabled = false; boton.textContent = 'Guardar ajustes'; return toast('No se pudo subir la imagen: ' + error.message, 'error'); }
-      cambios.imagen_url = ruta;
+      try { cambios.imagen_url = await A().subirPortada(curso.id, archivo); }
+      catch (error) { boton.disabled = false; boton.textContent = 'Guardar ajustes'; return toast('No se pudo subir la imagen: ' + error.message, 'error'); }
     } else if (f.get('quitar') === 'on') cambios.imagen_url = null;
     const { error } = await supabase.from('cursos').update(cambios).eq('id', curso.id);
     if (error) { boton.disabled = false; boton.textContent = 'Guardar ajustes'; return toast('No se pudo guardar: ' + error.message, 'error'); }

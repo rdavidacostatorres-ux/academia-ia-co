@@ -474,3 +474,16 @@ body.panel-gestion .sidebar .sidebar-footer-copy, body.panel-gestion .sidebar .s
 body.student-role .sidebar .main-menu .extended-menu-item { display: none !important; }
 .ruta-form, .ruta-ajuste-portada { grid-template-columns: minmax(0, 1fr); }
 .ruta-ajuste-portada .ruta-portada-img { width: 100%; }
+
+/* Portada por defecto: el logo de AcademIA sobre blanco */
+.portada { background: #fff; }
+.portada-logo { position: absolute; inset: 0; display: grid; place-items: center; padding: 8% 10%; background: #fff; }
+.portada-logo img { width: 100%; height: 100%; max-width: 420px; object-fit: contain; display: block; }
+.course-card .course-cover { background: #fff; border-bottom: 1px solid #eee3e4; }
+.course-cover-btn { border: 1px solid #e7e2e3; }
+
+/* Campo de portada al crear un curso */
+.portada-field { display: grid; gap: 6px; }
+.portada-field label small { font-weight: 400; color: #6b6468; }
+.portada-field input[type="file"] { font: inherit; font-size: .9rem; padding: 8px; border: 1px dashed #d8a7aa; border-radius: 10px; background: #fffafa; max-width: 100%; }
+.portada-ayuda { color: #6b6468; font-size: .82rem; }
