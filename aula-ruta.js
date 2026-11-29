@@ -136,17 +136,47 @@ async function renderModulos(contenedor) {
   const numerados = estados.filter(e => !e.modulo.esGeneral);
   const numero = e => e.modulo.esGeneral ? '' : `Módulo ${numerados.indexOf(e) + 1}`;
   const resumen = a.resumen(curso);
+  // Actividades y evaluaciones de todo el curso, para mostrarlas arriba
+  const tareasTodas = [], testsTodos = [];
+  estados.forEach(e => {
+    const p = pasosDe(curso, e.modulo);
+    p.tareas.forEach(t => tareasTodas.push({ t, e, hecho: !!entregaDe(t) }));
+    p.tests.forEach(t => testsTodos.push({ t, e, st: estadoTest(t) }));
+  });
+  const pendientes = [
+    ...testsTodos.filter(x => ['disponible', 'no'].includes(x.st.clave)).map(x => ({ tipo: 'evaluacion', icono: 'fa-clipboard-check', etiqueta: x.st.clave === 'no' ? 'Evaluación por repasar' : 'Evaluación', titulo: x.t.titulo, fecha: x.t.fecha_limite, e: x.e })),
+    ...tareasTodas.filter(x => !x.hecho).map(x => ({ tipo: 'tarea', icono: 'fa-pen-to-square', etiqueta: 'Actividad', titulo: x.t.titulo, fecha: x.t.fecha_limite, e: x.e })),
+  ].sort((x, y) => String(x.fecha || '9').localeCompare(String(y.fecha || '9')));
+  const vencida = f => f && new Date(f) < new Date();
 
   contenedor.classList.add('ruta-activa');
   contenedor.innerHTML = `
     ${vistaEstudiante ? `<div class="ruta-aviso-preview"><i class="fas fa-eye" aria-hidden="true"></i> Estás viendo el curso como lo ve un estudiante. Los botones de avance están desactivados.
       <button type="button" class="ruta-btn-sec" data-accion="salir-preview">Volver al editor</button></div>` : ''}
     <div class="ruta">
-      <nav class="ruta-indice" aria-label="Módulos del curso">
-        <div class="ruta-indice-avance">
-          <span>Tu avance en el curso</span>
-          ${a.barra(resumen.porcentaje)}
+      <nav class="ruta-indice" aria-label="Avance y módulos del curso">
+        <div class="ruta-cabecera-avance">
+          <div class="ruta-indice-avance">
+            <span>Tu avance en el curso</span>
+            ${a.barra(resumen.porcentaje)}
+          </div>
+          <ul class="ruta-cifras-curso">
+            <li><i class="fas fa-layer-group" aria-hidden="true"></i><strong>${estados.filter(e => e.completo).length}/${estados.filter(e => e.total).length}</strong><span>módulos</span></li>
+            ${tareasTodas.length ? `<li class="${tareasTodas.some(x => !x.hecho) ? 'is-pendiente' : 'is-ok'}"><i class="fas fa-pen-to-square" aria-hidden="true"></i><strong>${tareasTodas.filter(x => x.hecho).length}/${tareasTodas.length}</strong><span>actividades entregadas</span></li>` : ''}
+            ${testsTodos.length ? `<li class="${testsTodos.some(x => x.st.clave !== 'ok') ? 'is-pendiente' : 'is-ok'}"><i class="fas fa-clipboard-check" aria-hidden="true"></i><strong>${testsTodos.filter(x => x.st.clave === 'ok').length}/${testsTodos.length}</strong><span>evaluaciones aprobadas</span></li>` : ''}
+          </ul>
         </div>
+        ${pendientes.length ? `<div class="ruta-pendientes">
+          <h4>Pendiente por hacer</h4>
+          <ul>${pendientes.slice(0, 4).map(p => `
+            <li><button type="button" class="ruta-pendiente ${vencida(p.fecha) ? 'is-vencida' : ''}" data-ir-modulo="${esc(p.e.modulo.id)}" data-ir-paso="${p.tipo}" ${p.e.bloqueado ? 'aria-disabled="true"' : ''}>
+              <i class="fas ${p.icono}" aria-hidden="true"></i>
+              <span><small>${esc(p.etiqueta)} · ${esc(numero(p.e) || p.e.modulo.titulo)}</small><strong>${esc(p.titulo)}</strong>
+              ${p.fecha ? `<em>${vencida(p.fecha) ? 'Venció' : 'Hasta'} ${esc(fechaCorta(p.fecha))}</em>` : ''}</span>
+              <i class="fas fa-arrow-right ruta-pendiente-ir" aria-hidden="true"></i>
+            </button></li>`).join('')}</ul>
+          ${pendientes.length > 4 ? `<p class="ruta-paso-ayuda">y ${pendientes.length - 4} más en los módulos.</p>` : ''}
+        </div>` : (tareasTodas.length || testsTodos.length ? '<p class="ruta-al-dia"><i class="fas fa-circle-check" aria-hidden="true"></i> Estás al día con tus actividades y evaluaciones.</p>' : '')}
         <ol>
           ${estados.map(e => `
             <li>
@@ -185,6 +215,15 @@ async function renderModulos(contenedor) {
     if (!e || e.bloqueado) return toast('Completa el módulo anterior para desbloquear este.', 'info');
     moduloActivo = e.modulo.id;
     renderModulos(contenedor).then(() => $('#ruta-modulo-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }));
+  contenedor.querySelectorAll('[data-ir-modulo]').forEach(b => b.addEventListener('click', async () => {
+    const e = estados.find(x => mismo(x.modulo.id, b.dataset.irModulo));
+    if (!e || e.bloqueado) return toast('Completa el módulo anterior para desbloquear este.', 'info');
+    moduloActivo = e.modulo.id;
+    await renderModulos(contenedor);
+    const paso = contenedor.querySelector(`.ruta-paso[data-paso="${b.dataset.irPaso}"]`);
+    paso?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    paso?.classList.add('is-resaltado'); setTimeout(() => paso?.classList.remove('is-resaltado'), 1800);
   }));
   contenedor.querySelector('[data-accion="salir-preview"]')?.addEventListener('click', () => { vistaEstudiante = false; repintarContenido(); });
   contenedor.querySelector('[data-accion="certificado"]')?.addEventListener('click', () => window.activarPestanaCurso('certificado'));
@@ -303,7 +342,7 @@ async function pasosHTML(curso, est) {
   if (!pasos.length) return `<div class="ruta-vacio"><i class="fas fa-seedling" aria-hidden="true"></i><p>Tu docente aún está preparando el contenido de este módulo. Vuelve pronto.</p></div>`;
   const primeroPendiente = pasos.findIndex(p => !p.hecho && !p.opcional);
   return `<ol class="ruta-pasos">${pasos.map((p, i) => `
-    <li class="ruta-paso ${p.hecho ? 'is-hecho' : ''} ${i === primeroPendiente ? 'is-siguiente' : ''}" data-paso="${p.clave}">
+    <li class="ruta-paso ${p.hecho ? 'is-hecho' : ''} ${i === primeroPendiente ? 'is-siguiente' : ''} ${['tarea', 'evaluacion'].includes(p.clave) ? 'is-clave' : ''}" data-paso="${p.clave}">
       <div class="ruta-paso-marca" aria-hidden="true">${p.hecho ? '<i class="fas fa-check"></i>' : i + 1}</div>
       <div class="ruta-paso-cuerpo" aria-label="${esc(p.titulo)}">
         <h4><i class="fas ${p.icono}" aria-hidden="true"></i> ${esc(p.titulo)}${p.opcional ? ' <small>(opcional)</small>' : ''}</h4>
