@@ -123,3 +123,6 @@
   .am-bienvenida, .am-item, #cursos-section.active, #curso-detalle-section.active, .curso-seccion.active { animation: none; }
   .am-accion, .am-subir-btn, .am-zona, .stats-card, .course-card, .learning-item { transition: none; transform: none !important; }
 }
+
+/* ---------- Sin duplicados: crear usuarios va en Gestión y crear curso en su propia sección ---------- */
+[onclick="mostrarSeccion('configuracion')"], #configuracion-section { display: none !important; }

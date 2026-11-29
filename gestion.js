@@ -42,7 +42,7 @@ const SECCIONES = [
   { id: 'proveedores', titulo: 'Proveedores', icono: 'fa-truck', mod: 'g-finanzas', fn: 'vistaProveedores', roles: A },
   { id: 'conciliacion', titulo: 'Conciliación bancaria', icono: 'fa-university', mod: 'g-finanzas', fn: 'vistaConciliacion', roles: A },
   { id: 'contabilidad', titulo: 'Contabilidad', icono: 'fa-balance-scale', mod: 'g-finanzas', fn: 'vistaContabilidad', roles: A },
-  { grupo: 'Inventario', roles: A },
+  { grupo: 'Recursos', roles: A },
   { id: 'inventario', titulo: 'Inventario', icono: 'fa-boxes', mod: 'g-operaciones', fn: 'vistaInventario', roles: A },
   { id: 'compras', titulo: 'Compras', icono: 'fa-shopping-cart', mod: 'g-operaciones', fn: 'vistaCompras', roles: A },
 ];

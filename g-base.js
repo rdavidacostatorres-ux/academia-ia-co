@@ -272,8 +272,7 @@ async function vistaTabla(main, cfg) {
           <tbody>${lista.map((r, i) => `<tr>${cfg.columnas.map(c => `<td class="${c.num ? 'num' : ''}">${typeof c.v === 'function' ? c.v(r) : esc(r[c.v] ?? '')}</td>`).join('')}
             <td class="g-acciones-fila">${cfg.accionesFila?.(r) || ''}${cfg.soloLectura ? '' : `<button type="button" class="g-boton g-boton-claro g-boton-chico" data-abrir="${i}">${esc(cfg.textoAbrir || 'Abrir')}</button>`}</td></tr>`).join('')}</tbody>
           ${cfg.pie ? `<tfoot>${cfg.pie(lista)}</tfoot>` : ''}
-        </table></div>` : vacio(cfg.icono || 'fa-inbox', data.length ? 'Nada coincide con la búsqueda.' : (cfg.vacio || 'Todavía no hay registros.'),
-            cfg.nuevo && !cfg.soloLectura && !data.length ? `<button type="button" class="g-boton g-boton-claro g-boton-chico" data-nuevo2>${esc(cfg.nuevo)}</button>` : '')}
+        </table></div>` : vacio(cfg.icono || 'fa-inbox', data.length ? 'Nada coincide con la búsqueda.' : (cfg.vacio || 'Todavía no hay registros.'))}
       </div>
       ${typeof cfg.despues === 'function' ? '' : (cfg.despues || '')}
     </section>`;

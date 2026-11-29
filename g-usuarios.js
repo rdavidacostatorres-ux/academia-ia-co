@@ -77,7 +77,7 @@ async function vistaUsuarios(main) {
           <td>${cs.length ? cs.map(i => `<span class="g-sub" style="display:block">${esc(nombreCurso(i.curso_id))}${i.role_in_curso === 'teacher' ? ' (docente)' : ''}</span>`).join('') : '<span class="g-sub">Sin cursos</span>'}</td>
           <td class="num">${esc(fecha(u.fecha_creacion))}</td>
           <td class="g-acciones-fila"><button type="button" class="g-boton g-boton-claro g-boton-chico" data-abrir="${u.user_id}">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>`
-        : vacio('fa-users', usuarios.length ? 'Nadie coincide con la búsqueda.' : 'Crea la primera cuenta.', `<button type="button" class="g-boton g-boton-claro g-boton-chico" data-nuevo2>Crear usuario</button>`)}</div>
+        : vacio('fa-users', fUsu.buscar ? 'Nadie coincide con la búsqueda.' : `Aún no hay ${fUsu.rol ? { student: 'estudiantes', teacher: 'docentes', admin: 'administradores' }[fUsu.rol] : 'usuarios'}. Crea la primera cuenta o importa una lista.`)}</div>
     </section>`;
   const recarga = () => vistaUsuarios(main);
   $$('[data-rol]', main).forEach(b => b.addEventListener('click', () => { fUsu.rol = b.dataset.rol; recarga(); }));

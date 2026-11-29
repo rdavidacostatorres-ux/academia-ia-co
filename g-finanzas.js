@@ -155,7 +155,7 @@ async function vistaIngresos(main) {
             <td class="g-acciones-fila">${i.metodo === 'pse' && i.pago_referencia ? '<span class="g-chip" title="Registrado por el pago en línea">Automático</span>' : `<button type="button" class="g-boton g-boton-claro g-boton-chico g-icono" data-editar="${i.id}" aria-label="Editar ingreso"><i class="fas fa-pen"></i></button>`}</td>
           </tr>`; }).join('')}</tbody>
           <tfoot><tr><td colspan="4">${data.length} ${data.length === 1 ? 'ingreso' : 'ingresos'}</td><td class="num">${cop(total)}</td><td colspan="2"></td></tr></tfoot>
-        </table></div>` : vacio('fa-coins', 'No hay ingresos en estas fechas.', `<button type="button" class="g-boton g-boton-claro g-boton-chico" data-agregar2>Registrar un ingreso</button>`)}
+        </table></div>` : vacio('fa-coins', 'No hay ingresos en estas fechas.')}
       </div>
     </section>`;
   $$('[data-f]', main).forEach(el => el.addEventListener('change', () => { fIng[el.dataset.f] = el.value; vistaIngresos(main); }));
@@ -229,7 +229,7 @@ async function vistaFacturas(main) {
           <button type="button" class="g-boton" data-nueva><i class="fas fa-plus" aria-hidden="true"></i> Nueva factura</button>
         </div>
       </div>
-      ${faltanDatos ? `<div class="g-aviso"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><p><b>Completa los datos del emisor</b> (NIT y dirección) antes de emitir: se imprimen en cada factura.</p><button type="button" class="g-boton g-boton-claro g-boton-chico" data-config2>Completar ahora</button></div>` : ''}
+      ${faltanDatos ? `<div class="g-aviso"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><p><b>Completa los datos del emisor</b> (NIT y dirección) en “Datos de facturación” antes de emitir: se imprimen en cada factura.</p></div>` : ''}
       <div class="g-herramientas" style="margin-bottom:14px">
         <label class="g-buscar"><i class="fas fa-search" aria-hidden="true"></i><input type="search" data-buscar placeholder="Número, cliente o documento" value="${esc(fFac.buscar)}" aria-label="Buscar facturas"></label>
         <select data-estado aria-label="Estado">${opciones(Object.entries(ESTADOS_F), fFac.estado, 'Todos los estados')}</select>
