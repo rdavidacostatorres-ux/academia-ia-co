@@ -37,7 +37,7 @@ function pintarBienvenida() {
       ['fa-user-plus', 'Crear usuario', "mostrarSeccion('configuracion')", 'Estudiantes y docentes'],
       ['fa-cloud-upload-alt', 'Subir material', "window.amAbrirSubidaDesdeInicio()", 'Archivos y enlaces en un paso'],
       ['fa-certificate', 'Certificados', "mostrarSeccion('certificados')", 'Emitidos y en proceso'],
-      ['fa-briefcase', 'Gestión', "location.href='gestion.html'", 'CRM, horarios y carga académica'],
+      ['fa-briefcase', 'Gestión', "location.href='gestion.html'", 'CRM, académico, talento y finanzas'],
       ['fa-file-invoice-dollar', 'Ingresos y facturas', "location.href='gestion.html#facturas'", 'Dinero por curso y facturación'],
     ],
     teacher: [
@@ -45,12 +45,16 @@ function pintarBienvenida() {
       ['fa-clock', 'Mi horario', "location.href='gestion.html#horarios'", 'Clases y carga académica'],
       ['fa-star', 'Calificaciones', "mostrarSeccion('calificaciones')", 'Notas de tus cursos'],
       ['fa-calendar-alt', 'Calendario', "mostrarSeccion('calendario')", 'Clases y entregas'],
+      ['fa-user-clock', 'Mis horas', "location.href='gestion.html#horas'", 'Horas dictadas y disponibilidad'],
+      ['fa-life-ring', 'Soporte', "location.href='gestion.html#mi-soporte'", 'Solicitudes asignadas'],
     ],
     student: [
       ['fa-play-circle', 'Continuar aprendiendo', "window.amContinuar()", 'Vuelve a tu curso'],
       ['fa-certificate', 'Mis certificados', "mostrarSeccion('certificados')", 'Descarga y verifica'],
       ['fa-calendar-alt', 'Calendario', "mostrarSeccion('calendario')", 'Clases y fechas límite'],
-      ['fa-life-ring', 'Ayuda', "mostrarSeccion('ayuda')", 'Guía del aula'],
+      ['fa-clock', 'Mi horario', "location.href='gestion.html#mi-horario'", 'Clases de la semana'],
+      ['fa-wallet', 'Estado de cuenta', "location.href='gestion.html#mi-cuenta'", 'Cuotas, pagos y facturas'],
+      ['fa-life-ring', 'Soporte', "location.href='gestion.html#mi-soporte'", 'Escríbenos tu duda'],
     ],
   }[perfil.role] || [];
   const panel = document.createElement('div');

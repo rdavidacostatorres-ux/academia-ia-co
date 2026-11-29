@@ -170,3 +170,23 @@ if (pagoDialog) {
   const ref = new URLSearchParams(location.search).get('pago');
   if (ref) seguirPago(ref);
 }
+
+/* ---------------- Formulario de contacto → CRM ---------------- */
+const formContacto = document.getElementById('contactForm');
+if (formContacto) {
+  let enviado = false;
+  formContacto.addEventListener('submit', async ev => {
+    if (enviado) return;
+    ev.preventDefault();
+    if (formContacto.querySelector('[name="_honey"]')?.value) return;
+    const v = n => formContacto.querySelector(`[name="${n}"]`)?.value || '';
+    try {
+      await Promise.race([
+        supabase.rpc('registrar_interesado', { p_nombre: v('Nombre'), p_email: v('Correo'), p_curso: v('Curso') || null, p_consulta: v('Consulta') || null, p_mensaje: v('Mensaje') || null, p_telefono: null }),
+        new Promise(r => setTimeout(r, 3500)),
+      ]);
+    } catch { /* el correo se envía igual */ }
+    enviado = true;
+    HTMLFormElement.prototype.submit.call(formContacto);
+  }, { capture: true });
+}
