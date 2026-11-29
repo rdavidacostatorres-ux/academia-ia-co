@@ -1,0 +1,125 @@
+/* AcademIA · Mejoras del aula: inicio por rol, subida de materiales y pulido visual */
+:root {
+  --am-vino: #a92b32;
+  --am-vino-osc: #852027;
+  --am-tinta: #25262c;
+  --am-suave: #f7f1f2;
+  --am-borde: #eadcdd;
+  --am-ok: #1f7a45;
+  --am-sombra: 0 18px 45px rgba(37, 38, 44, .10);
+}
+
+/* ---------- Bienvenida según el rol ---------- */
+.am-bienvenida {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 22px; align-items: center;
+  margin: 0 0 22px; padding: 26px 28px; border-radius: 18px; color: #fff;
+  background: radial-gradient(120% 140% at 0% 0%, #b8343c 0%, var(--am-vino-osc) 45%, #3a1418 100%);
+  box-shadow: var(--am-sombra); position: relative; overflow: hidden;
+  animation: am-entrar .5s ease-out both;
+}
+.am-bienvenida::after {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(255, 255, 255, .07); pointer-events: none;
+}
+.am-saludo h2 { border: 0 !important; padding: 0 !important; margin: 8px 0 6px; font-size: clamp(1.4rem, 2.4vw, 1.9rem); color: #fff; letter-spacing: -.02em; }
+.am-saludo p { margin: 0; color: #f4dcdd; max-width: 46ch; }
+.am-rol { display: inline-block; padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, .16); font-size: .78rem; font-weight: 700; }
+.am-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; position: relative; z-index: 1; }
+.am-accion {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+  text-align: left; padding: 13px 15px; min-height: 64px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 12px;
+  background: rgba(255, 255, 255, .10); color: #fff; cursor: pointer; font: inherit;
+  transition: background .2s ease, transform .2s ease;
+}
+.am-accion:hover, .am-accion:focus-visible { background: rgba(255, 255, 255, .2); transform: translateY(-2px); }
+.am-accion i { grid-row: 1 / 3; font-size: 1.35rem; }
+.am-accion strong { font-size: .95rem; }
+.am-accion span { font-size: .78rem; color: #f2d4d6; }
+
+/* ---------- Botón dentro del curso ---------- */
+.curso-header { position: relative; }
+.am-subir-btn {
+  display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 12px 20px; min-height: 46px;
+  border: 0; border-radius: 999px; background: var(--am-vino); color: #fff; font: 700 .95rem/1 inherit; cursor: pointer;
+  box-shadow: 0 10px 24px rgba(169, 43, 50, .28); transition: transform .2s ease, background .2s ease;
+}
+.am-subir-btn:hover { background: var(--am-vino-osc); transform: translateY(-2px); }
+
+/* ---------- Diálogo de subida ---------- */
+.am-capa {
+  position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px;
+  background: rgba(32, 22, 27, .55); backdrop-filter: blur(4px); opacity: 0; transition: opacity .2s ease;
+}
+.am-capa.am-visible { opacity: 1; }
+.am-dialogo {
+  position: relative; width: min(720px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto;
+  padding: 28px; border-radius: 18px; background: #fff; color: var(--am-tinta); box-shadow: 0 30px 90px rgba(0, 0, 0, .3);
+  transform: translateY(10px); transition: transform .25s ease;
+}
+.am-visible .am-dialogo { transform: none; }
+.am-dialogo h2 { margin: 0 0 6px; font-size: 1.45rem; color: var(--am-tinta); }
+.am-dialogo h2 i { color: var(--am-vino); }
+.am-ayuda { margin: 0 0 18px; color: #5f5a5c; font-size: .93rem; }
+.am-cerrar { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--am-suave); color: var(--am-vino); font-size: 26px; cursor: pointer; }
+.am-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.am-fila label { display: grid; gap: 6px; font-weight: 700; font-size: .88rem; }
+.am-fila select, .am-nuevo-modulo input, .am-enlaces textarea, .am-item input {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--am-borde); border-radius: 10px; font: 16px/1.3 inherit; background: #fff; color: var(--am-tinta);
+}
+.am-nuevo-modulo { margin-bottom: 12px; }
+.am-zona {
+  display: grid; justify-items: center; gap: 6px; padding: 28px 18px; margin: 4px 0 12px; text-align: center; cursor: pointer;
+  border: 2px dashed #d9b9bc; border-radius: 16px; background: #fcf8f8; transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.am-zona i { font-size: 2.2rem; color: var(--am-vino); }
+.am-zona strong { font-size: 1rem; }
+.am-zona span { color: #6f6a6c; font-size: .84rem; }
+.am-zona:hover, .am-zona:focus-visible, .am-zona.am-encima { background: #f8eced; border-color: var(--am-vino); transform: scale(1.01); }
+.am-enlaces { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+.am-enlaces textarea { resize: vertical; }
+.am-btn, .am-btn-sec {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px;
+  border-radius: 10px; font: 700 .92rem/1 inherit; cursor: pointer; white-space: nowrap;
+}
+.am-btn { border: 0; background: var(--am-vino); color: #fff; }
+.am-btn:disabled { opacity: .5; cursor: not-allowed; }
+.am-btn-sec { border: 1px solid var(--am-vino); background: #fff; color: var(--am-vino); }
+.am-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.am-item { display: grid; grid-template-columns: 34px 1fr 40px; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--am-borde); border-radius: 12px; background: #fff; animation: am-entrar .25s ease-out both; }
+.am-item > i { font-size: 1.5rem; color: var(--am-vino); text-align: center; }
+.am-item-datos span { display: block; margin-top: 4px; font-size: .78rem; color: #6f6a6c; }
+.am-item input { min-height: 38px; padding: 6px 10px; font-weight: 700; }
+.am-barra { height: 4px; margin-top: 6px; border-radius: 4px; background: #f1e6e7; overflow: hidden; }
+.am-barra-fill { width: 0; height: 100%; background: var(--am-vino); transition: width .3s ease; }
+.am-item[data-estado="ok"] { border-color: #b7dfc6; background: #f3fbf6; }
+.am-item[data-estado="ok"] .am-barra-fill { background: var(--am-ok); }
+.am-item[data-estado="error"] { border-color: #f0b4b7; background: #fff5f5; }
+.am-quitar { width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--am-suave); color: var(--am-vino); font-size: 22px; cursor: pointer; }
+.am-pie { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--am-borde); }
+.am-check { display: flex; gap: 8px; align-items: center; font-size: .88rem; color: #4f4a4c; }
+.am-check input { width: 18px; height: 18px; }
+
+/* ---------- Pulido visual del aula ---------- */
+.stats-card, .course-card, .recent-activity, .page-title-card, .curso-header, .learning-outline, .learning-viewer, .certificate-panel {
+  border-radius: 16px !important;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.stats-card:hover, .course-card:hover { transform: translateY(-3px); box-shadow: var(--am-sombra); }
+.curso-nav { gap: 6px; }
+.curso-nav button { border-radius: 999px !important; transition: background .2s ease, color .2s ease; }
+.learning-item { transition: background .15s ease, transform .15s ease; }
+.learning-item:hover { transform: translateX(3px); }
+#cursos-section.active, #curso-detalle-section.active, .curso-seccion.active { animation: am-entrar .35s ease-out both; }
+
+@keyframes am-entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 860px) {
+  .am-bienvenida { grid-template-columns: 1fr; padding: 22px; }
+  .am-enlaces { grid-template-columns: 1fr; }
+  .am-dialogo { padding: 22px 18px; }
+}
+@media (max-width: 480px) { .am-acciones { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .am-bienvenida, .am-item, #cursos-section.active, #curso-detalle-section.active, .curso-seccion.active { animation: none; }
+  .am-accion, .am-subir-btn, .am-zona, .stats-card, .course-card, .learning-item { transition: none; transform: none !important; }
+}
