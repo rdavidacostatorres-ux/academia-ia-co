@@ -34,7 +34,7 @@ function pintarBienvenida() {
   const acciones = {
     admin: [
       ['fa-plus-circle', 'Crear curso', "mostrarSeccion('crearCurso')", 'Nuevo curso con módulos'],
-      ['fa-user-plus', 'Crear usuario', "mostrarSeccion('configuracion')", 'Estudiantes y docentes'],
+      ['fa-user-plus', 'Usuarios y matrículas', "location.href='gestion.html#usuarios'", 'Crear perfiles y matricular'],
       ['fa-cloud-upload-alt', 'Subir material', "window.amAbrirSubidaDesdeInicio()", 'Archivos y enlaces en un paso'],
       ['fa-certificate', 'Certificados', "mostrarSeccion('certificados')", 'Emitidos y en proceso'],
       ['fa-briefcase', 'Gestión', "location.href='gestion.html'", 'CRM, académico, talento y finanzas'],
