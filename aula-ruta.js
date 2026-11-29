@@ -956,11 +956,48 @@ function marcarActivo() {
   });
 }
 
+/* ======================================================= BARRA DEL CURSO (vertical / teléfono) */
+function navCurso() {
+  const nav = document.querySelector('#curso-detalle-section > .curso-nav');
+  if (!nav || nav.dataset.ruta) return;
+  nav.dataset.ruta = '1';
+  nav.id = nav.id || 'curso-nav';
+  nav.setAttribute('aria-label', 'Secciones del curso');
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'curso-nav-toggle';
+  boton.setAttribute('aria-expanded', 'false');
+  boton.setAttribute('aria-controls', nav.id);
+  nav.before(boton);
+  const pintar = () => {
+    const activo = nav.querySelector('button.active') || nav.querySelector('button');
+    boton.innerHTML = `<span class="cnt-eti">Sección del curso</span><span class="cnt-actual">${activo ? activo.innerHTML : ''}</span><i class="fas fa-chevron-down cnt-flecha" aria-hidden="true"></i>`;
+  };
+  pintar();
+  new MutationObserver(pintar).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  const cerrar = () => { nav.classList.remove('is-abierta'); boton.setAttribute('aria-expanded', 'false'); };
+  boton.addEventListener('click', () => {
+    const abierta = nav.classList.toggle('is-abierta');
+    boton.setAttribute('aria-expanded', String(abierta));
+    if (abierta) nav.querySelector('button.active, button')?.focus();
+  });
+  nav.addEventListener('click', e => {
+    if (!e.target.closest('button')) return;
+    cerrar();
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setTimeout(() => document.getElementById('curso-contenido')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    }
+  });
+  nav.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('is-abierta')) { cerrar(); boton.focus(); } });
+}
+
 /* --------------------------------------------------------- arranque */
 window.aulaRuta = {
   renderInicio, renderModulos, renderEditor, renderPresentacion, alActualizar, repintar: repintarContenido, portada, cambiarPortada,
   get vistaEstudiante() { return vistaEstudiante; },
 };
+
+navCurso();
 
 (function esperarPanel() {
   if (A()?.rol && document.querySelector('.sidebar .main-menu')) { armarPanel(); return; }

@@ -495,3 +495,93 @@ body.student-role .sidebar .main-menu .extended-menu-item { display: none !impor
 .portada-marca strong { color: #a92b32; font-weight: 800; }
 body.panel-gestion .sidebar .sidebar-header img { height: 36px !important; width: 36px !important; max-width: 36px !important; object-fit: contain; }
 .panel-marca { font-size: 1.12rem; letter-spacing: -.01em; }
+
+/* ================= Barra del curso: vertical en computador, menú compacto en teléfono ================= */
+.curso-nav-toggle { display: none; }
+#curso-detalle-section > .curso-nav button i { width: 18px; text-align: center; flex: none; }
+
+@media (min-width: 1024px) {
+  #curso-detalle-section.active {
+    display: grid !important; grid-template-columns: 236px minmax(0, 1fr); column-gap: 22px; align-items: start;
+  }
+  #curso-detalle-section > * { grid-column: 1 / -1; }
+  #curso-detalle-section > .curso-nav {
+    grid-column: 1; position: sticky; top: 84px; z-index: 2;
+    display: flex !important; flex-direction: column; flex-wrap: nowrap !important; gap: 2px;
+    margin: 0 !important; padding: 10px !important; overflow: visible !important;
+    background: #fff !important; border: 1px solid #e7e2e3 !important; border-radius: 12px !important; box-shadow: none !important;
+    grid-template-columns: none !important;
+  }
+  #curso-detalle-section > .curso-nav::before { content: "Este curso"; margin: 4px 12px 6px; font-size: .78rem; font-weight: 600; color: #9a9ca5; }
+  #curso-detalle-section > .curso-nav button {
+    position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 11px; width: 100%; min-height: 42px;
+    margin: 0 !important; padding: 10px 12px !important; border: 0 !important; border-radius: 8px !important;
+    background: transparent !important; color: #62656f !important; font-weight: 600 !important; font-size: .95rem !important;
+    text-align: left; white-space: normal; box-shadow: none !important; flex: none !important;
+  }
+  #curso-detalle-section > .curso-nav button i { color: #9a9ca5 !important; }
+  #curso-detalle-section > .curso-nav button:hover { background: #f7f5f5 !important; color: #25262c !important; }
+  #curso-detalle-section > .curso-nav button.active { background: #f7eced !important; color: #852027 !important; }
+  #curso-detalle-section > .curso-nav button.active i { color: #a92b32 !important; }
+  #curso-detalle-section > .curso-nav button.active::before {
+    content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #a92b32;
+  }
+  #curso-detalle-section > #curso-contenido { grid-column: 2; min-width: 0; }
+}
+
+/* Tableta: una sola franja que se acomoda en varias líneas, sin barra de desplazamiento */
+@media (min-width: 768px) and (max-width: 1023px) {
+  #curso-detalle-section > .curso-nav { display: flex !important; flex-wrap: wrap !important; overflow: visible !important; margin-left: 0 !important; margin-right: 0 !important; grid-template-columns: none !important; }
+  #curso-detalle-section > .curso-nav button { flex: 0 0 auto !important; }
+}
+
+/* Teléfono */
+@media (max-width: 767px) {
+  /* Estudiante: 4 secciones en una cuadrícula de 2 × 2 */
+  body.student-role #curso-detalle-section > .curso-nav {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
+    overflow: visible !important; margin: 0 0 16px !important; padding: 8px !important; border-radius: 12px !important;
+  }
+  body.student-role #curso-detalle-section > .curso-nav button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px;
+    padding: 8px 6px !important; border-radius: 10px !important; font-size: .86rem !important; line-height: 1.2; text-align: center; white-space: normal;
+    background: #faf7f7 !important; color: #62656f !important; border: 1px solid #efe6e7 !important;
+  }
+  body.student-role #curso-detalle-section > .curso-nav button i { font-size: 1.05rem; color: #9a9ca5; }
+  body.student-role #curso-detalle-section > .curso-nav button.active { background: #a92b32 !important; color: #fff !important; border-color: #a92b32 !important; }
+  body.student-role #curso-detalle-section > .curso-nav button.active i { color: #fff; }
+
+  /* Docente y administrador: botón "Sección del curso" que abre la lista */
+  body:not(.student-role) .curso-nav-toggle {
+    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px;
+    width: 100%; margin: 14px 0 8px; padding: 10px 14px; min-height: 58px; text-align: left; cursor: pointer;
+    clear: both; position: relative; z-index: 2;
+    background: #fff; border: 1px solid #e7e2e3; border-radius: 12px; font: inherit; color: #25262c;
+  }
+  .curso-nav-toggle .cnt-eti { grid-column: 1; font-size: .76rem; font-weight: 600; color: #9a9ca5; }
+  .curso-nav-toggle .cnt-actual { grid-column: 1; display: flex; align-items: center; gap: 9px; font-weight: 700; color: #852027; }
+  .curso-nav-toggle .cnt-actual i { color: #a92b32; width: 18px; text-align: center; }
+  .curso-nav-toggle .cnt-flecha { grid-column: 2; grid-row: 1 / span 2; color: #9a9ca5; transition: transform .15s; }
+  .curso-nav-toggle[aria-expanded="true"] .cnt-flecha { transform: rotate(180deg); }
+  .curso-nav-toggle:focus-visible { outline: 3px solid #e7a3a8; outline-offset: 2px; }
+  body:not(.student-role) #curso-detalle-section > .curso-nav { display: none !important; }
+  body:not(.student-role) #curso-detalle-section > .curso-nav.is-abierta {
+    clear: both; position: relative; z-index: 2;
+    display: flex !important; flex-direction: column; flex-wrap: nowrap !important; gap: 2px; overflow: visible !important;
+    margin: 0 0 14px !important; padding: 8px !important; background: #fff !important; border: 1px solid #e7e2e3 !important;
+    border-radius: 12px !important; box-shadow: 0 12px 28px rgba(37, 38, 44, .10) !important; grid-template-columns: none !important;
+  }
+  body:not(.student-role) #curso-detalle-section > .curso-nav.is-abierta button {
+    display: flex; align-items: center; justify-content: flex-start; gap: 11px; width: 100%; min-height: 46px; flex: none !important;
+    margin: 0 !important; padding: 10px 12px !important; border: 0 !important; border-radius: 8px !important; text-align: left;
+    background: transparent !important; color: #62656f !important; font-weight: 600 !important;
+  }
+  body:not(.student-role) #curso-detalle-section > .curso-nav.is-abierta button i { color: #9a9ca5; }
+  body:not(.student-role) #curso-detalle-section > .curso-nav.is-abierta button.active { background: #f7eced !important; color: #852027 !important; }
+  body:not(.student-role) #curso-detalle-section > .curso-nav.is-abierta button.active i { color: #a92b32; }
+}
+@media (prefers-reduced-motion: reduce) { .curso-nav-toggle .cnt-flecha { transition: none; } }
+@media (max-width: 767px) {
+  #curso-detalle-section > .curso-header { display: flow-root; height: auto !important; overflow: visible; }
+  #curso-detalle-section > .curso-header .am-subir-btn { position: static !important; float: none !important; margin-top: 10px; }
+}
