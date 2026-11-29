@@ -37,10 +37,12 @@ function pintarBienvenida() {
       ['fa-user-plus', 'Crear usuario', "mostrarSeccion('configuracion')", 'Estudiantes y docentes'],
       ['fa-cloud-upload-alt', 'Subir material', "window.amAbrirSubidaDesdeInicio()", 'Archivos y enlaces en un paso'],
       ['fa-certificate', 'Certificados', "mostrarSeccion('certificados')", 'Emitidos y en proceso'],
+      ['fa-briefcase', 'Gestión', "location.href='gestion.html'", 'CRM, horarios y carga académica'],
+      ['fa-file-invoice-dollar', 'Ingresos y facturas', "location.href='gestion.html#facturas'", 'Dinero por curso y facturación'],
     ],
     teacher: [
       ['fa-cloud-upload-alt', 'Subir material', "window.amAbrirSubidaDesdeInicio()", 'Archivos y enlaces en un paso'],
-      ['fa-plus-circle', 'Crear curso', "mostrarSeccion('crearCurso')", 'Nuevo curso'],
+      ['fa-clock', 'Mi horario', "location.href='gestion.html#horarios'", 'Clases y carga académica'],
       ['fa-star', 'Calificaciones', "mostrarSeccion('calificaciones')", 'Notas de tus cursos'],
       ['fa-calendar-alt', 'Calendario', "mostrarSeccion('calendario')", 'Clases y entregas'],
     ],

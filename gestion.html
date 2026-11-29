@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="./">
+  <title>Gestión | AcademIA</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="logo-final.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="gestion.css">
+</head>
+<body>
+  <header class="g-top">
+    <a class="g-marca" href="class.html" title="Volver al aula">
+      <img src="logo-final.png" alt="">
+      <span><strong>AcademIA</strong> Gestión</span>
+    </a>
+    <div class="g-top-derecha">
+      <span class="g-usuario" id="gUsuario"></span>
+      <a class="g-boton g-boton-claro" href="class.html"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al aula</a>
+    </div>
+  </header>
+
+  <div class="g-marco">
+    <nav class="g-nav" id="gNav" aria-label="Secciones de gestión"></nav>
+    <main class="g-main" id="gMain" tabindex="-1">
+      <div class="g-cargando" id="gCargando"><span class="g-giro" aria-hidden="true"></span> Cargando…</div>
+    </main>
+  </div>
+
+  <div class="g-toast" id="gToast" role="status" aria-live="polite"></div>
+  <div id="gImprimir" class="g-imprimir" aria-hidden="true"></div>
+
+  <script type="module" src="gestion.js"></script>
+</body>
+</html>
