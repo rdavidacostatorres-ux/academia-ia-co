@@ -408,7 +408,6 @@ body.student-role #curso-descripcion { display: none; }
 @media (min-width: 720px) {
   .ruta-portada { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) !important; }
   .ruta-portada .ruta-portada-img { aspect-ratio: auto; min-height: 250px; }
-  .ruta-continuar { grid-template-columns: minmax(0, 260px) 1fr !important; }
 }
 
 /* ================= Panel lateral con el diseño de Gestión ================= */
@@ -585,3 +584,6 @@ body.panel-gestion .sidebar .sidebar-header img { height: 36px !important; width
   #curso-detalle-section > .curso-header { display: flow-root; height: auto !important; overflow: visible; }
   #curso-detalle-section > .curso-header .am-subir-btn { position: static !important; float: none !important; margin-top: 10px; }
 }
+
+/* "Continúa donde quedaste": solo el curso y su barra de avance, sin portada */
+.ruta-continuar { grid-template-columns: minmax(0, 1fr) !important; }

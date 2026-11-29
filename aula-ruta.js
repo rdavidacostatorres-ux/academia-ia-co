@@ -504,7 +504,6 @@ async function renderInicio() {
     const acc = a.accesos.find(z => mismo(z.curso_id, enCurso.id));
     tarjetaContinuar = `
       <article class="ruta-continuar">
-        <div class="ruta-portada-img">${portada(enCurso)}</div>
         <div>
           <span class="ruta-continuar-eti">${r.porcentaje > 0 ? 'Continúa donde quedaste' : 'Empieza tu curso'}</span>
           <h3>${esc(enCurso.nombre)}</h3>
