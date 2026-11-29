@@ -7,6 +7,8 @@ const SECCIONES = [
   { grupo: 'Inicio', roles: A },
   { id: 'resumen', titulo: 'Resumen', icono: 'fa-chart-line', mod: 'g-finanzas', fn: 'vistaResumen', roles: A },
   { id: 'informes', titulo: 'Informes', icono: 'fa-chart-pie', mod: 'g-operaciones', fn: 'vistaInformes', roles: A },
+  { id: 'reportes', titulo: 'Reportes y Drive', icono: 'fa-file-excel', mod: 'g-operaciones', fn: 'vistaReportes', roles: A },
+  { id: 'auditorias', titulo: 'Auditorías', icono: 'fa-clipboard-check', mod: 'g-operaciones', fn: 'vistaAuditorias', roles: A },
   { grupo: 'Personas', roles: A },
   { id: 'usuarios', titulo: 'Usuarios y perfiles', icono: 'fa-users-cog', mod: 'g-usuarios', fn: 'vistaUsuarios', roles: A },
   { id: 'matriculas', titulo: 'Matrículas', icono: 'fa-user-graduate', mod: 'g-usuarios', fn: 'vistaMatriculas', roles: A },

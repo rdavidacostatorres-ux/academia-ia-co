@@ -317,3 +317,63 @@ dialog.g-dialogo[open] { animation: g-abrir .18s ease-out; }
   .g-imprimir { display: block !important; }
   .g-imprimir .g-documento { border: 0; padding: 0; }
 }
+
+/* Logo de los documentos: el mismo emblema de la plataforma + "AcademIA" */
+.g-doc-marca { display: flex; align-items: center; gap: 10px; }
+.g-doc-emisor .g-doc-marca img { width: 54px; height: 54px; object-fit: contain; }
+.g-doc-marca strong { font-family: Manrope, "DM Sans", sans-serif; font-size: 1.55rem; font-weight: 800; color: var(--vino); letter-spacing: -.01em; display: inline; }
+.g-totales dt small { display: block; font-size: .78rem; color: var(--gris-claro); font-weight: 400; }
+.g-ayuda { margin: 0; font-size: .82rem; color: var(--gris); }
+.g-chip-alta { background: var(--peligro-tinte); color: var(--peligro); }
+
+/* ================= Factura con el diseño del modelo de Grupo AcademIA ================= */
+.g-doc-palabra { font-family: Manrope, "DM Sans", sans-serif; font-size: 1.5rem; font-weight: 800; color: #1f2430; letter-spacing: -.02em; line-height: 1; }
+.g-doc-palabra b { color: var(--vino); font-weight: 800; }
+.g-documento.fx { padding: 0; display: flex; flex-direction: column; min-height: 1040px; font-size: .86rem; color: #2a2f3a; background: #fff; }
+.fx-cab { display: flex; justify-content: space-between; gap: 24px; padding: 26px 32px 22px; background: #eef1f5; }
+.fx-emisor .g-doc-marca img { width: 40px; height: 40px; }
+.fx-emisor h2 { margin: 10px 0 2px; font-family: Manrope, "DM Sans", sans-serif; font-size: 1.22rem; font-weight: 800; color: #1f2430; }
+.fx-emisor p { margin: 0; line-height: 1.45; color: #4a5160; }
+.fx-numero { text-align: right; display: grid; align-content: start; justify-items: end; gap: 2px; }
+.fx-titulo { font-size: .8rem; font-weight: 700; color: #1f2430; text-transform: uppercase; }
+.fx-numero strong { font-family: Manrope, "DM Sans", sans-serif; font-size: 1.6rem; font-weight: 800; color: #1f2430; line-height: 1.15; }
+.fx-numero p { margin: 10px 0 0; line-height: 1.6; color: #4a5160; }
+.fx-numero p b { color: #1f2430; }
+.fx-numero .g-sello { margin-top: 10px; }
+.fx-cliente { display: flex; justify-content: space-between; gap: 24px; padding: 22px 32px 10px; }
+.fx-cliente p { margin: 0; line-height: 1.5; }
+.fx-cliente b { color: #1f2430; }
+.fx-der { text-align: right; }
+.fx-items { width: calc(100% - 64px); margin: 12px 32px 0; border-collapse: separate; border-spacing: 0; font-size: .8rem; }
+.fx-items thead th { background: #eef1f5; padding: 8px 8px; text-align: left; font-weight: 700; color: #1f2430; border: 0; }
+.fx-items thead th:first-child { border-radius: 8px 0 0 8px; }
+.fx-items thead th:last-child { border-radius: 0 8px 8px 0; }
+.fx-items td { padding: 8px; border-bottom: 1px solid #d7c9b9; vertical-align: top; }
+.fx-items .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fx-letras { margin: 12px 32px 0; padding: 8px 10px; background: #eef1f5; border-radius: 4px; color: #2a2f3a; }
+.fx-relleno { flex: 1 1 auto; min-height: 40px; }
+.fx-terminos { margin: 0 32px 12px; font-size: .78rem; line-height: 1.5; color: #2a2f3a; }
+.fx-pie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; padding: 0 32px 12px; align-items: start; }
+.fx-datos { margin: 0; display: grid; gap: 2px; font-size: .8rem; }
+.fx-datos div { display: flex; gap: 6px; }
+.fx-datos dt { font-weight: 700; color: #1f2430; }
+.fx-datos dd { margin: 0; color: #4a5160; }
+.fx-anulada dt, .fx-anulada dd { color: var(--peligro) !important; }
+.fx-totales dl { margin: 0; display: grid; gap: 0; }
+.fx-totales dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #e3e6ec; color: #4a5160; }
+.fx-totales dd { margin: 0; font-variant-numeric: tabular-nums; }
+.fx-totales .fx-total { border-top: 2px solid #1f2430; border-bottom: 2px solid #1f2430; margin-top: 4px; padding: 8px 0; color: #1f2430; }
+.fx-totales .fx-total dt, .fx-totales .fx-total dd { font-family: Manrope, "DM Sans", sans-serif; font-size: 1.12rem; font-weight: 800; }
+.fx-lineas { margin: 12px 0 0; text-align: right; font-size: .8rem; }
+.fx-final { padding: 8px 32px 22px; text-align: center; font-size: .74rem; color: #4a5160; line-height: 1.45; }
+.fx-final p { margin: 0 0 2px; }
+@media (max-width: 720px) {
+  .g-documento.fx { min-height: 0; }
+  .fx-cab, .fx-cliente { flex-direction: column; padding-left: 16px; padding-right: 16px; }
+  .fx-numero, .fx-der { text-align: left; justify-items: start; }
+  .fx-items { width: calc(100% - 32px); margin-left: 16px; margin-right: 16px; display: block; overflow-x: auto; }
+  .fx-letras, .fx-terminos { margin-left: 16px; margin-right: 16px; }
+  .fx-pie { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; }
+}
+.g-documento.fx table.fx-items { width: calc(100% - 64px) !important; margin: 12px 32px 0 !important; }
+@media (max-width: 720px) { .g-documento.fx table.fx-items { width: calc(100% - 32px) !important; margin: 12px 16px 0 !important; } }

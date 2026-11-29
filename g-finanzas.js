@@ -2,7 +2,7 @@
 import * as B from './g-base.js';
 const { supabase, $, $$, esc, cop, copCorto, numero, hoy, fecha, fechaCorta, fechaHora, mesCorto, sumarDias, periodoActual, hhmm, minutos,
   soloDigitos, toast, mensajeError, dialogo, confirmar, opciones, campo, vacio, nulo, S, nombreCurso, nombreDocente, SERIES, colorCurso,
-  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
+  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, exportarExcel, descargarPDF, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
   nombreSalon, chip, pct, recargar, rangoFechas, controlRango, enlazarRango, subirArchivo, abrirArchivo, controlCampo, leerCampos,
   formCampos, fichaRegistro, vistaTabla } = B;
 /* ================================================================ RESUMEN */
@@ -28,6 +28,7 @@ async function vistaResumen(main) {
             ${[['mes', 'Este mes'], ['trimestre', '3 meses'], ['anio', 'Este año'], ['otro', 'Fechas']].map(([v, t]) =>
               `<button type="button" data-rango="${v}" aria-pressed="${S.rango === v}">${t}</button>`).join('')}
           </div>
+          <button type="button" class="g-boton g-boton-claro" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>
           <span data-fechas ${S.rango === 'otro' ? '' : 'hidden'} style="display:inline-flex;gap:6px">
             <input type="date" data-desde value="${S.desde}" aria-label="Desde"><input type="date" data-hasta value="${S.hasta}" aria-label="Hasta">
           </span>
@@ -81,6 +82,11 @@ async function vistaResumen(main) {
     S.desde = $('[data-desde]', main).value || S.desde; S.hasta = $('[data-hasta]', main).value || S.hasta; S.rango = 'otro'; recargar();
   }));
   activarTips(main);
+  $('[data-excel]', main).addEventListener('click', async ev => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { const { excelCompleto } = await import('./g-operaciones.js'); await excelCompleto(S.desde, S.hasta); toast('Excel descargado'); }
+    catch (e) { toast(mensajeError(e), true); } finally { b.disabled = false; }
+  });
 }
 function graficoMeses(meses) {
   const max = Math.max(...meses.map(m => m.total));
@@ -133,7 +139,7 @@ async function vistaIngresos(main) {
       <div class="g-cabecera">
         <div><h1>Ingresos</h1><p>Todo el dinero que entra. Los pagos PSE aprobados se registran solos; transferencias, efectivo o convenios se agregan aquí.</p></div>
         <div class="g-herramientas">
-          <button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-download" aria-hidden="true"></i> Exportar CSV</button>
+          <button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>
           <button type="button" class="g-boton" data-agregar><i class="fas fa-plus" aria-hidden="true"></i> Registrar ingreso</button>
         </div>
       </div>
@@ -243,7 +249,7 @@ async function vistaFacturas(main) {
             <td class="num">${esc(fecha(f.fecha_emision || f.creado_en))}${f.estado === 'emitida' && f.fecha_vencimiento && f.fecha_vencimiento < hoy() ? '<span class="g-sub g-vence">Vencida</span>' : ''}</td>
             <td>${esc(f.cliente_nombre)}<span class="g-sub">${esc(f.cliente_tipo_doc)} ${esc(f.cliente_documento)}</span></td>
             <td class="num"><strong>${cop(f.total_cop)}</strong></td>
-            <td>${chipEstado(f.estado)}</td>
+            <td>${chipEstado(f.estado)}${f.pdf_drive_url ? ` <a href="${esc(f.pdf_drive_url)}" target="_blank" rel="noopener" title="PDF en Drive" aria-label="PDF en Drive"><i class="fab fa-google-drive"></i></a>` : ''}</td>
             <td class="g-acciones-fila"><button type="button" class="g-boton g-boton-claro g-boton-chico" data-abrir="${f.id}">${f.estado === 'borrador' ? 'Editar' : 'Ver'}</button></td>
           </tr>`).join('')}</tbody>
         </table></div>` : vacio('fa-file-invoice', data.length ? 'Ninguna factura coincide con el filtro.' : 'Aún no hay facturas. Crea una aquí o desde un ingreso con el botón “Facturar”.')}
@@ -274,6 +280,7 @@ function editorFactura(f, items = []) {
   const filaItem = (it = {}) => `<tr>
     <td><input name="it_desc" required value="${esc(it.descripcion)}" placeholder="Curso, matrícula, material…" aria-label="Descripción">
       <select name="it_curso" aria-label="Curso relacionado" style="margin-top:4px;font-size:.85rem;min-height:32px">${opciones(S.cursos.map(c => [c.id, c.nombre]), it.curso_id, 'Sin curso relacionado')}</select></td>
+    <td><input name="it_unidad" list="gUnidades" maxlength="30" required value="${esc(it.unidad || 'Servicio')}" aria-label="Unidad" style="max-width:120px"></td>
     <td><input name="it_cant" type="number" min="0.01" step="0.01" required value="${esc(it.cantidad ?? 1)}" aria-label="Cantidad"></td>
     <td><input name="it_valor" type="number" min="0" step="1" required value="${esc(it.valor_unitario_cop)}" aria-label="Valor unitario"></td>
     <td class="num" data-sub></td>
@@ -294,15 +301,28 @@ function editorFactura(f, items = []) {
       <div class="g-separador">
         <h3 style="margin-bottom:10px">Detalle</h3>
         <div class="g-tabla-envoltura" style="margin:0;padding:0"><table class="g-items">
-          <thead><tr><th>Descripción</th><th>Cantidad</th><th>Valor unitario</th><th class="num">Subtotal</th><th></th></tr></thead>
+          <thead><tr><th>Descripción</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario (sin IVA)</th><th class="num">Subtotal</th><th></th></tr></thead>
           <tbody data-items>${items.map(filaItem).join('')}</tbody>
         </table></div>
         <button type="button" class="g-boton g-boton-claro g-boton-chico" data-mas style="margin-top:8px"><i class="fas fa-plus" aria-hidden="true"></i> Agregar línea</button>
+        <datalist id="gUnidades"><option value="Servicio"><option value="Curso"><option value="Hora"><option value="Matrícula"><option value="Unidad"><option value="Persona"></datalist>
       </div>
       <div class="g-separador" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start">
         <div class="g-rejilla">
           ${campo('Descuento (COP)', `<input name="descuento_cop" type="number" min="0" step="1" value="${esc(f.descuento_cop || 0)}">`)}
           ${campo('IVA (%)', `<input name="iva_pct" type="number" min="0" max="100" step="0.01" value="${esc(f.iva_pct ?? 0)}">`)}
+          ${campo('Descuento de IVA (%)', `<input name="iva_descuento_pct" type="number" min="0" max="100" step="0.01" value="${esc(f.iva_descuento_pct ?? 0)}" aria-describedby="ayuda-desc-iva">`)}
+          ${campo('Motivo del descuento de IVA', `<input name="iva_descuento_motivo" list="motivos-desc-iva" maxlength="160" value="${esc(f.iva_descuento_motivo || '')}" placeholder="Obligatorio si hay descuento de IVA">
+            <datalist id="motivos-desc-iva">
+              <option value="Servicio excluido de IVA">
+              <option value="Servicio exento de IVA">
+              <option value="Beneficio tributario aplicable">
+              <option value="Descuento comercial sobre el IVA">
+              <option value="Convenio institucional">
+            </datalist>`, 'g-ancho')}
+          <p class="g-ayuda g-ancho" id="ayuda-desc-iva">El descuento se aplica sobre el IVA calculado: 100 % deja el IVA en cero. Confirma con tu contador que el motivo aplica a esta venta.</p>
+          ${campo('Forma de pago', `<select name="forma_pago">${opciones([['Contado', 'Contado'], ['Crédito', 'Crédito']], f.forma_pago || 'Contado')}</select>`)}
+          ${campo('Medio de pago', `<select name="medio_pago">${opciones(MEDIOS_PAGO.map(m => [m, m]), f.medio_pago || 'Transferencia débito', 'Sin especificar')}</select>`)}
           ${campo('Vence en (días)', `<input name="dias" type="number" min="0" step="1" value="0">`)}
           ${campo('Notas para el cliente', `<input name="notas" value="${esc(f.notas)}" placeholder="Forma de pago, cuenta bancaria…">`)}
         </div>
@@ -315,6 +335,7 @@ function editorFactura(f, items = []) {
     alEnviar: async (d, accion) => {
       const filas = $$('[data-items] tr', dlg).map((tr, i) => ({
         orden: i + 1, descripcion: $('[name=it_desc]', tr).value.trim(), curso_id: nulo($('[name=it_curso]', tr).value),
+        unidad: ($('[name=it_unidad]', tr).value.trim() || 'Servicio').slice(0, 30),
         cantidad: Number($('[name=it_cant]', tr).value), valor_unitario_cop: Math.round(Number($('[name=it_valor]', tr).value)),
       }));
       if (!filas.length) throw new Error('Agrega al menos una línea.');
@@ -322,7 +343,11 @@ function editorFactura(f, items = []) {
         cliente_nombre: d.cliente_nombre.trim(), cliente_tipo_doc: d.cliente_tipo_doc, cliente_documento: d.cliente_documento.trim(),
         cliente_email: nulo(d.cliente_email.trim()), cliente_telefono: nulo(d.cliente_telefono.trim()), cliente_direccion: nulo(d.cliente_direccion.trim()),
         descuento_cop: Math.round(Number(d.descuento_cop) || 0), iva_pct: Number(d.iva_pct) || 0, notas: nulo(d.notas.trim()),
+        forma_pago: d.forma_pago === 'Crédito' ? 'Crédito' : 'Contado', medio_pago: nulo(d.medio_pago),
+        iva_descuento_pct: Math.min(100, Math.max(0, Number(d.iva_descuento_pct) || 0)), iva_descuento_motivo: nulo((d.iva_descuento_motivo || '').trim()),
       };
+      if (cab.iva_descuento_pct > 0 && !cab.iva_descuento_motivo) throw new Error('Escribe el motivo del descuento de IVA.');
+      if (!cab.iva_descuento_pct) cab.iva_descuento_motivo = null;
       let id = f.id;
       if (!id) {
         const { data, error } = await supabase.from('facturas').insert(cab).select('id').single();
@@ -352,9 +377,14 @@ function editorFactura(f, items = []) {
     });
     sub = Math.round(sub);
     const desc = Math.round(Number($('[name=descuento_cop]', dlg).value) || 0), base = Math.max(sub - desc, 0);
-    const iva = Math.round(base * (Number($('[name=iva_pct]', dlg).value) || 0) / 100);
+    const ivaBruto = Math.round(base * (Number($('[name=iva_pct]', dlg).value) || 0) / 100);
+    const pctDesc = Math.min(100, Math.max(0, Number($('[name=iva_descuento_pct]', dlg).value) || 0));
+    const descIva = Math.round(ivaBruto * pctDesc / 100), iva = ivaBruto - descIva;
+    $('[name=iva_descuento_motivo]', dlg).required = pctDesc > 0;
     $('[data-totales]', dlg).innerHTML = `<dt>Subtotal</dt><dd>${cop(sub)}</dd>${desc ? `<dt>Descuento</dt><dd>− ${cop(desc)}</dd>` : ''}
-      <dt>IVA ${numero($('[name=iva_pct]', dlg).value || 0)}%</dt><dd>${cop(iva)}</dd><dt class="g-total">Total</dt><dd class="g-total">${cop(base + iva)}</dd>`;
+      <dt>IVA ${numero($('[name=iva_pct]', dlg).value || 0)}%</dt><dd>${cop(ivaBruto)}</dd>
+      ${descIva ? `<dt>Descuento de IVA ${numero(pctDesc)}%</dt><dd>− ${cop(descIva)}</dd><dt>IVA a pagar</dt><dd>${cop(iva)}</dd>` : ''}
+      <dt class="g-total">Total</dt><dd class="g-total">${cop(base + iva)}</dd>`;
   };
   const enlazarFila = tr => $('[data-quitar]', tr).addEventListener('click', () => { if ($$('[data-items] tr', dlg).length > 1) { tr.remove(); recalcular(); } });
   $$('[data-items] tr', dlg).forEach(enlazarFila);
@@ -374,36 +404,105 @@ function editorFactura(f, items = []) {
   });
 }
 
+const MEDIOS_PAGO = ['Transferencia débito', 'Transferencia crédito', 'Consignación bancaria', 'PSE', 'Efectivo', 'Tarjeta débito', 'Tarjeta crédito', 'Otro'];
+
+// Valor en letras: 5000000 → "Cinco millones de pesos"
+function enLetras(valor) {
+  const U = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
+    'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco',
+    'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+  const D = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const C = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+  const menor1000 = (n, apocope) => {
+    if (n === 0) return '';
+    if (n === 100) return 'cien';
+    const c = Math.floor(n / 100), r = n % 100;
+    let t = r < 30 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' y ' + U[r % 10] : '');
+    if (apocope) t = t.replace(/veintiuno$/, 'veintiún').replace(/ y uno$/, ' y un').replace(/^uno$/, 'un');
+    return [C[c], t].filter(Boolean).join(' ');
+  };
+  const n = Math.round(Math.abs(Number(valor) || 0));
+  if (n === 0) return 'Cero pesos';
+  const millones = Math.floor(n / 1e6), miles = Math.floor((n % 1e6) / 1000), resto = n % 1000;
+  const partes = [];
+  if (n === 1) return 'Un peso';
+  if (millones) partes.push(millones === 1 ? 'un millón' : menor1000(millones, true) + ' millones');
+  if (miles) partes.push(miles === 1 ? 'mil' : menor1000(miles, true) + ' mil');
+  if (resto) partes.push(menor1000(resto, true));
+  let texto = partes.join(' ').replace(/\s+/g, ' ').trim();
+  texto += (!miles && !resto && millones) ? ' de pesos' : ' pesos';
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function documentoFactura(f, items) {
-  const e = f.emisor || {};
-  return `<article class="g-documento">
-    <header class="g-doc-cab">
-      <div class="g-doc-emisor"><img src="logo.png" alt="">
-        <div><strong>${esc(e.razon_social || 'AcademIA')}</strong>
-          ${e.nit ? `NIT ${esc(e.nit)}<br>` : ''}${e.regimen ? `${esc(e.regimen)}<br>` : ''}
-          ${[e.direccion, e.ciudad].filter(Boolean).map(esc).join(' · ')}<br>
-          ${[e.telefono, e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
-      <div class="g-doc-numero"><h2>${esc(e.titulo || 'Factura de venta')}</h2><div class="g-doc-n">${esc(f.numero)}</div>
-        Fecha de emisión: ${esc(fecha(f.fecha_emision))}<br>
-        ${f.fecha_vencimiento && f.fecha_vencimiento !== f.fecha_emision ? `Vence: ${esc(fecha(f.fecha_vencimiento))}<br>` : ''}
-        ${f.estado === 'pagada' ? '<span class="g-sello g-sello-pagada">PAGADA</span>' : f.estado === 'anulada' ? '<span class="g-sello g-sello-anulada">ANULADA</span>' : ''}</div>
+  const e = f.emisor || S.config || {};
+  const sub = Number(f.subtotal_cop) || 0, desc = Number(f.descuento_cop) || 0, pctIva = Number(f.iva_pct) || 0;
+  const pctDescIva = Number(f.iva_descuento_pct) || 0;
+  const ivaBruto = Number(f.iva_cop) + Number(f.iva_descuento_cop || 0);
+  const lineas = items.map((it, i) => {
+    const valor = Math.round(Number(it.cantidad) * Number(it.valor_unitario_cop));
+    const dl = sub ? Math.round(desc * valor / sub) : 0;
+    const imp = Math.round(Math.round((valor - dl) * pctIva / 100) * (1 - pctDescIva / 100));
+    return { ...it, n: i + 1, valor, dl, imp };
+  });
+  const fechaCorta = d => d ? d.split('-').reverse().join('/') : '';
+  const generado = f.emitida_en ? new Date(f.emitida_en).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }) : '';
+  const titulo = e.titulo || 'Factura de venta';
+  return `<article class="g-documento fx">
+    <header class="fx-cab">
+      <div class="fx-emisor">
+        ${B.marcaDocumento()}
+        <h2>${esc(e.razon_social || 'AcademIA')}</h2>
+        <p>${[e.nit ? `NIT ${esc(e.nit)}` : '', esc(e.regimen || ''), esc(e.responsabilidad_iva || ''),
+              [e.direccion, e.ciudad].filter(Boolean).map(esc).join(', '), esc(e.email || ''), e.telefono ? `Tel: ${esc(e.telefono)}` : ''].filter(Boolean).join('<br>')}</p>
+      </div>
+      <div class="fx-numero">
+        <span class="fx-titulo">${esc(titulo)}</span>
+        <strong>${esc(f.numero || 'Borrador')}</strong>
+        <p><b>Fecha de creación:</b> ${esc(fechaCorta(f.fecha_emision))}<br><b>Fecha de vencimiento:</b> ${esc(fechaCorta(f.fecha_vencimiento || f.fecha_emision))}</p>
+        ${f.estado === 'pagada' ? '<span class="g-sello g-sello-pagada">PAGADA</span>' : f.estado === 'anulada' ? '<span class="g-sello g-sello-anulada">ANULADA</span>' : ''}
+      </div>
     </header>
-    <section class="g-doc-cliente">
-      <div><b>Cliente:</b> ${esc(f.cliente_nombre)}</div>
-      <div><b>${esc(f.cliente_tipo_doc)}:</b> ${esc(f.cliente_documento)}</div>
-      ${f.cliente_direccion ? `<div><b>Dirección:</b> ${esc(f.cliente_direccion)}</div>` : ''}
-      ${f.cliente_telefono ? `<div><b>Teléfono:</b> ${esc(f.cliente_telefono)}</div>` : ''}
-      ${f.cliente_email ? `<div><b>Correo:</b> ${esc(f.cliente_email)}</div>` : ''}
+    <section class="fx-cliente">
+      <div><p><b>Cliente:</b> ${esc(f.cliente_nombre)}</p><p><b>${esc(f.cliente_tipo_doc)}:</b> ${esc(f.cliente_documento)}</p>
+        ${f.cliente_email ? `<p><b>Email:</b> ${esc(f.cliente_email)}</p>` : ''}${f.cliente_telefono ? `<p><b>Teléfono:</b> ${esc(f.cliente_telefono)}</p>` : ''}
+        ${f.cliente_direccion ? `<p><b>Dirección:</b> ${esc(f.cliente_direccion)}</p>` : ''}</div>
+      <div class="fx-der"><p><b>Moneda:</b> COP</p><p><b>Forma de pago:</b> ${esc(f.forma_pago || 'Contado')}</p></div>
     </section>
-    <table><thead><tr><th>Descripción</th><th class="num">Cantidad</th><th class="num">Valor unitario</th><th class="num">Valor</th></tr></thead>
-      <tbody>${items.map(it => `<tr><td>${esc(it.descripcion)}</td><td class="num">${numero(it.cantidad)}</td><td class="num">${cop(it.valor_unitario_cop)}</td><td class="num">${cop(Math.round(it.cantidad * it.valor_unitario_cop))}</td></tr>`).join('')}</tbody></table>
-    <dl class="g-totales"><dt>Subtotal</dt><dd>${cop(f.subtotal_cop)}</dd>${Number(f.descuento_cop) ? `<dt>Descuento</dt><dd>− ${cop(f.descuento_cop)}</dd>` : ''}
-      <dt>IVA ${numero(f.iva_pct)}%</dt><dd>${cop(f.iva_cop)}</dd><dt class="g-total">Total a pagar</dt><dd class="g-total">${cop(f.total_cop)}</dd></dl>
-    <footer class="g-doc-pie">
-      ${f.notas ? `<p style="margin:0 0 6px"><b>Notas:</b> ${esc(f.notas)}</p>` : ''}
-      ${f.estado === 'anulada' ? `<p style="margin:0 0 6px;color:var(--peligro)"><b>Anulada:</b> ${esc(f.motivo_anulacion)}</p>` : ''}
-      ${e.resolucion ? `<p style="margin:0 0 6px">${esc(e.resolucion)}</p>` : ''}
-      ${e.nota_pie ? `<p style="margin:0">${esc(e.nota_pie)}</p>` : ''}
+    <table class="fx-items">
+      <thead><tr><th>ID</th><th>Ítem</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Descuento</th><th class="num">Impuesto</th><th class="num">Subtotal</th></tr></thead>
+      <tbody>${lineas.map(l => `<tr><td>${l.n}</td><td><strong>${esc(l.descripcion)}</strong></td><td>${esc(l.unidad || 'Servicio')}</td>
+        <td class="num">${numero(l.cantidad)}</td><td class="num">${cop(l.valor_unitario_cop)}</td><td class="num">${l.dl ? cop(l.dl) : ''}</td>
+        <td class="num">${l.imp ? cop(l.imp) : ''}</td><td class="num">${cop(l.valor)}</td></tr>`).join('')}</tbody>
+    </table>
+    <p class="fx-letras">${esc(enLetras(f.total_cop))}</p>
+    <div class="fx-relleno"></div>
+    ${e.terminos ? `<p class="fx-terminos"><b>Términos y condiciones:</b> ${esc(e.terminos)}</p>` : ''}
+    <section class="fx-pie">
+      <dl class="fx-datos">
+        <div><dt>Moneda:</dt><dd>COP</dd></div>
+        ${generado ? `<div><dt>Generado:</dt><dd>${esc(generado)}</dd></div>` : ''}
+        <div><dt>Forma de pago:</dt><dd>${esc(f.forma_pago || 'Contado')}</dd></div>
+        ${f.medio_pago ? `<div><dt>Medio de pago:</dt><dd>${esc(f.medio_pago)}</dd></div>` : ''}
+        <div><dt>Tipo de documento:</dt><dd>${esc(titulo)}</dd></div>
+        ${f.notas ? `<div><dt>Notas:</dt><dd>${esc(f.notas)}</dd></div>` : ''}
+        ${Number(f.iva_descuento_cop) && f.iva_descuento_motivo ? `<div><dt>Descuento de IVA:</dt><dd>${esc(f.iva_descuento_motivo)}</dd></div>` : ''}
+        ${f.estado === 'anulada' ? `<div class="fx-anulada"><dt>Anulada:</dt><dd>${esc(f.motivo_anulacion || '')}</dd></div>` : ''}
+      </dl>
+      <div class="fx-totales">
+        <dl>
+          <div><dt>Subtotal</dt><dd>${cop(sub)}</dd></div>
+          ${desc ? `<div><dt>Descuento</dt><dd>− ${cop(desc)}</dd></div>` : ''}
+          <div><dt>Iva (${numero(pctIva)}%)</dt><dd>${cop(ivaBruto)}</dd></div>
+          ${Number(f.iva_descuento_cop) ? `<div><dt>Descuento de IVA (${numero(pctDescIva)}%)</dt><dd>− ${cop(f.iva_descuento_cop)}</dd></div>` : ''}
+          <div class="fx-total"><dt>Total</dt><dd>${cop(f.total_cop)}</dd></div>
+        </dl>
+        <p class="fx-lineas"><b>Total de líneas:</b> ${lineas.length}</p>
+      </div>
+    </section>
+    <footer class="fx-final">
+      ${e.resolucion ? `<p>${esc(e.resolucion)}</p>` : ''}
+      ${e.nota_pie ? `<p>${esc(e.nota_pie)}</p>` : ''}
     </footer>
   </article>`;
 }
@@ -413,13 +512,20 @@ function verFactura(f, items) {
     ancho: true,
     cuerpo: documentoFactura(f, items),
     pie: `${f.estado !== 'anulada' ? `<button type="button" class="g-boton g-boton-peligro g-izq" data-anular>Anular</button>` : ''}
-      <button type="button" class="g-boton g-boton-claro" data-imprimir><i class="fas fa-print" aria-hidden="true"></i> Imprimir o guardar PDF</button>
+      ${f.pdf_drive_url ? `<a class="g-boton g-boton-claro" href="${esc(f.pdf_drive_url)}" target="_blank" rel="noopener"><i class="fab fa-google-drive" aria-hidden="true"></i> Ver en Drive</a>` : ''}
+      <button type="button" class="g-boton g-boton-claro" data-imprimir><i class="fas fa-print" aria-hidden="true"></i> Imprimir</button>
+      <button type="button" class="g-boton g-boton-claro" data-pdf><i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar PDF</button>
       ${f.estado === 'emitida' ? `<button type="button" class="g-boton g-boton-ok" data-pagar><i class="fas fa-check" aria-hidden="true"></i> Registrar pago</button>` : ''}`,
   });
   $('[data-imprimir]', dlg).addEventListener('click', () => {
     $('#gImprimir').innerHTML = documentoFactura(f, items);
     const t = document.title; document.title = `${f.numero} ${f.cliente_nombre}`;
     window.print(); document.title = t;
+  });
+  $('[data-pdf]', dlg).addEventListener('click', async ev => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { await descargarPDF(documentoFactura(f, items), `${f.numero} ${f.cliente_nombre}`); toast('PDF descargado'); }
+    catch (e) { toast(mensajeError(e), true); } finally { b.disabled = false; }
   });
   $('[data-pagar]', dlg)?.addEventListener('click', () => {
     cerrar();
@@ -464,12 +570,14 @@ function fichaConfig() {
         ${campo('Título del documento', `<input name="titulo_documento" required list="gTitulos" value="${esc(c.titulo_documento || 'Factura de venta')}"><datalist id="gTitulos"><option value="Factura de venta"><option value="Cuenta de cobro"><option value="Documento equivalente"></datalist>`)}
         ${campo('Razón social', `<input name="razon_social" required value="${esc(c.razon_social)}">`)}
         ${campo('NIT', `<input name="nit" value="${esc(c.nit)}" placeholder="900.000.000-0">`)}
-        ${campo('Régimen o responsabilidad', `<input name="regimen" value="${esc(c.regimen)}" placeholder="No responsable de IVA">`)}
+        ${campo('Régimen', `<input name="regimen" value="${esc(c.regimen)}" placeholder="Régimen simple de tributación">`)}
+        ${campo('Responsabilidad de IVA', `<input name="responsabilidad_iva" list="gRespIva" value="${esc(c.responsabilidad_iva)}"><datalist id="gRespIva"><option value="Responsable de IVA"><option value="No responsable de IVA"></datalist>`)}
         ${campo('Dirección', `<input name="direccion" value="${esc(c.direccion)}">`)}
         ${campo('Ciudad', `<input name="ciudad" value="${esc(c.ciudad)}">`)}
         ${campo('Teléfono', `<input name="telefono" value="${esc(c.telefono)}">`)}
         ${campo('Correo', `<input name="email" type="email" value="${esc(c.email)}">`)}
         ${campo('Resolución de numeración DIAN', `<input name="resolucion" value="${esc(c.resolucion)}" placeholder="Resolución No. … del … , rango AC-1 a AC-1000">`, 'g-ancho')}
+        ${campo('Términos y condiciones', `<textarea name="terminos" rows="3" maxlength="1200">${esc(c.terminos || '')}</textarea>`, 'g-ancho')}
         ${campo('Nota al pie', `<input name="nota_pie" value="${esc(c.nota_pie)}">`, 'g-ancho')}
         ${campo('Prefijo', `<input name="prefijo" required pattern="[A-Za-z0-9]{1,6}" value="${esc(c.prefijo || 'AC')}" style="text-transform:uppercase"><small>Letras o números, hasta 6</small>`)}
         ${campo('Siguiente número', `<input name="siguiente_numero" type="number" min="1" step="1" required value="${esc(c.siguiente_numero || 1)}"><small>Cámbialo solo si continúas una numeración anterior</small>`)}
@@ -480,6 +588,7 @@ function fichaConfig() {
       const fila = {
         titulo_documento: d.titulo_documento.trim(), razon_social: d.razon_social.trim(), nit: nulo(d.nit.trim()), regimen: nulo(d.regimen.trim()),
         direccion: nulo(d.direccion.trim()), ciudad: nulo(d.ciudad.trim()), telefono: nulo(d.telefono.trim()), email: nulo(d.email.trim()),
+        responsabilidad_iva: nulo((d.responsabilidad_iva || '').trim()), terminos: nulo((d.terminos || '').trim()),
         resolucion: nulo(d.resolucion.trim()), nota_pie: nulo(d.nota_pie.trim()), prefijo: d.prefijo.trim().toUpperCase(),
         siguiente_numero: Number(d.siguiente_numero), iva_pct: Number(d.iva_pct) || 0, actualizado_en: new Date().toISOString(),
       };
@@ -516,6 +625,7 @@ async function vistaCobranza(main) {
       <div class="g-herramientas" style="margin-bottom:14px">
         <div class="g-segmentado" role="group" aria-label="Ver">${[['vencidas', 'Vencidas'], ['semana', 'Esta semana'], ['pendientes', 'Pendientes'], ['pagadas', 'Pagadas'], ['todas', 'Todas']].map(([v, e]) => `<button type="button" data-ver="${v}" aria-pressed="${fCob.ver === v}">${e}</button>`).join('')}</div>
         <label class="g-buscar"><i class="fas fa-search" aria-hidden="true"></i><input type="search" data-buscar placeholder="Estudiante o documento" value="${esc(fCob.buscar)}" aria-label="Buscar"></label>
+        <button type="button" class="g-boton g-boton-claro" data-excel style="margin-left:auto"><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>
       </div>
       <div class="g-panel">${lista.length ? `<div class="g-tabla-envoltura"><table class="g-tabla">
         <thead><tr><th>Estudiante</th><th>Cuota</th><th>Vence</th><th class="num">Valor</th><th>Estado</th><th></th></tr></thead>
@@ -532,6 +642,9 @@ async function vistaCobranza(main) {
   const b = $('[data-buscar]', main);
   b.addEventListener('input', () => { fCob.buscar = b.value; clearTimeout(b.t); b.t = setTimeout(async () => { await recarga(); const x = $('[data-buscar]', main); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 250); });
   $('[data-nuevo]', main).addEventListener('click', () => nuevoPlan(recarga));
+  $('[data-excel]', main).addEventListener('click', () => exportarExcel(`Cobranza AcademIA ${hoy()}.xlsx`, [{ nombre: 'Cuotas', pesos: [6], fechas: [5, 8], filas: [['Estudiante', 'Documento', 'Correo', 'Teléfono', 'Curso', 'Vence', 'Valor', 'Estado', 'Pagada el', 'Días de mora', 'Cuota']]
+    .concat(lista.map(c => [c.estudiante_nombre, c.documento, c.email, c.telefono, nombreCurso(c.curso_id), c.vence, c.monto, { pagada: 'Pagada', vencida: 'Vencida', pendiente: 'Pendiente', anulada: 'Anulada' }[c.estado_real], c.pagada_en || '', c.dias_mora, `${c.numero} de ${c.total_cuotas}`])) }])
+    .then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
   $$('[data-pagar]', main).forEach(x => x.addEventListener('click', () => {
     const c = data.find(z => z.id === x.dataset.pagar);
     const { cerrar } = dialogo({
@@ -773,7 +886,7 @@ async function vistaContabilidad(main) {
     <section class="g-seccion">
       <div class="g-cabecera">
         <div><h1>Contabilidad</h1><p>Estado de resultados con lo registrado en Ingresos y Gastos, por mes, sede y curso, más los valores de impuestos para tu contador.</p></div>
-        <div class="g-herramientas">${controlRango('conta')}<button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-download" aria-hidden="true"></i> Exportar</button></div>
+        <div class="g-herramientas">${controlRango('conta')}<button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button></div>
       </div>
       <div class="g-titular">
         <div><span>Resultado del periodo</span><strong class="g-cifra g-cifra-grande" style="color:${util < 0 ? 'var(--peligro)' : 'var(--ok)'}">${util < 0 ? '− ' : ''}${cop(Math.abs(util))}</strong><small>Margen ${pct(util, j.ingresos)}%</small></div>
@@ -803,10 +916,14 @@ async function vistaContabilidad(main) {
       </div>
     </section>`;
   enlazarRango(main, 'conta', vistaContabilidad);
-  $('[data-csv]', main).addEventListener('click', () => descargarCSV(`estado_resultados_${r.desde}_${r.hasta}.csv`,
-    [['Mes', 'Ingresos', 'Gastos', 'Resultado']].concat(j.por_mes.map(m => [m.mes, m.ingresos, m.egresos, m.ingresos - m.egresos]),
-      [['Total', j.ingresos, j.egresos, util], [], ['Categoría de gasto', 'Total'], ...j.egresos_categoria.map(x => [CATEGORIAS_G.find(c => c[0] === x.categoria)?.[1], x.total]),
-       [], ['IVA generado', j.iva_generado], ['IVA descontable', j.iva_descontable], ['Retenciones practicadas', j.retenciones_practicadas]])));
+  $('[data-csv]', main).addEventListener('click', () => exportarExcel(`Contabilidad AcademIA ${r.desde} a ${r.hasta}.xlsx`, [
+    { nombre: 'Por mes', pesos: [1, 2, 3], filas: [['Mes', 'Ingresos', 'Gastos', 'Resultado']].concat(j.por_mes.map(m => [m.mes, m.ingresos, m.egresos, m.ingresos - m.egresos]), [['Total', j.ingresos, j.egresos, util]]) },
+    { nombre: 'Gastos por categoría', pesos: [1], filas: [['Categoría', 'Total']].concat(j.egresos_categoria.map(x => [CATEGORIAS_G.find(c => c[0] === x.categoria)?.[1] || x.categoria, x.total])) },
+    { nombre: 'Por sede', pesos: [1, 2, 3], filas: [['Sede', 'Ingresos', 'Gastos', 'Resultado']].concat(j.por_sede.map(x => [x.sede, x.ingresos, x.egresos, x.ingresos - x.egresos])) },
+    { nombre: 'Por curso', pesos: [1, 2, 3], filas: [['Curso', 'Ingresos', 'Gastos', 'Margen']].concat(j.por_curso.map(x => [x.curso, x.ingresos, x.egresos, x.ingresos - x.egresos])) },
+    { nombre: 'Impuestos', pesos: [1], filas: [['Concepto', 'Valor'], ['IVA generado en facturas', j.iva_generado], ['IVA pagado en gastos (descontable)', j.iva_descontable],
+      ['IVA neto estimado', j.iva_generado - j.iva_descontable], ['Retenciones practicadas', j.retenciones_practicadas], ['Cartera vencida', j.cartera_vencida], ['Cartera por vencer', j.cartera_por_vencer]] },
+  ]).then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
 }
 
 export { vistaResumen, vistaIngresos, vistaFacturas, abrirFactura, vistaCobranza, vistaGastos, vistaProveedores, vistaConciliacion, vistaContabilidad };

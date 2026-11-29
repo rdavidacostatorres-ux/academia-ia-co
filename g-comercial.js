@@ -2,7 +2,7 @@
 import * as B from './g-base.js';
 const { supabase, $, $$, esc, cop, copCorto, numero, hoy, fecha, fechaCorta, fechaHora, mesCorto, sumarDias, periodoActual, hhmm, minutos,
   soloDigitos, toast, mensajeError, dialogo, confirmar, opciones, campo, vacio, nulo, S, nombreCurso, nombreDocente, SERIES, colorCurso,
-  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
+  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, exportarExcel, descargarPDF, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
   nombreSalon, chip, pct, recargar, rangoFechas, controlRango, enlazarRango, subirArchivo, abrirArchivo, controlCampo, leerCampos,
   formCampos, fichaRegistro, vistaTabla } = B;
 
@@ -41,7 +41,7 @@ async function vistaContactos(main) {
       <div class="g-cabecera">
         <div><h1>Contactos</h1><p>Toda la información de interesados, estudiantes y clientes en un solo lugar: datos, empresa, historial de conversaciones y compras.</p></div>
         <div class="g-herramientas">
-          <button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-download" aria-hidden="true"></i> Exportar segmento</button>
+          <button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-file-excel" aria-hidden="true"></i> Segmento en Excel</button>
           <button type="button" class="g-boton g-boton-claro" data-correos ${conCorreo.length ? '' : 'disabled'}><i class="far fa-copy" aria-hidden="true"></i> Copiar ${conCorreo.length} correos</button>
           <button type="button" class="g-boton" data-nuevo><i class="fas fa-plus" aria-hidden="true"></i> Nuevo contacto</button>
         </div>
@@ -354,7 +354,7 @@ function editorCotizacion(q, items, pre = {}) {
         <dl class="g-totales" data-totales></dl>
       </div>`,
     pie: `${!nueva && q.estado === 'borrador' ? `<button type="button" class="g-boton g-boton-peligro g-izq" data-borrar>Eliminar</button>` : '<span class="g-izq"></span>'}
-      ${!nueva ? `<button type="button" class="g-boton g-boton-claro" data-imprimir><i class="fas fa-print" aria-hidden="true"></i> PDF</button>` : ''}
+      ${!nueva ? `<button type="button" class="g-boton g-boton-claro" data-imprimir><i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar PDF</button>` : ''}
       ${!nueva && q.cliente_telefono ? `<a class="g-boton g-boton-claro" target="_blank" rel="noopener" href="${esc(enlaceWA(q.cliente_telefono, `Hola, te compartimos la cotización ${q.numero} de AcademIA por ${cop(q.total_cop)}. Quedamos atentos.`))}"><i class="fab fa-whatsapp" aria-hidden="true"></i> Enviar</a>` : ''}
       ${editable && !nueva ? `<button type="submit" class="g-boton g-boton-claro" value="guardar">Guardar</button>` : ''}
       ${!nueva && q.estado === 'borrador' ? `<button type="submit" class="g-boton g-boton-claro" value="enviada">Marcar enviada</button>` : ''}
@@ -404,13 +404,13 @@ function editorCotizacion(q, items, pre = {}) {
   $('[data-imprimir]', dlg)?.addEventListener('click', () => {
     const its = $$('[data-items] tr', dlg).map(tr => ({ descripcion: $('[name=it_desc]', tr).value, cantidad: Number($('[name=it_cant]', tr).value), valor_unitario_cop: Number($('[name=it_valor]', tr).value) }));
     const e = S.config || {};
-    $('#gImprimir').innerHTML = `<article class="g-documento"><header class="g-doc-cab"><div class="g-doc-emisor"><img src="logo.png" alt=""><div><strong>${esc(e.razon_social || 'AcademIA')}</strong>${e.nit ? 'NIT ' + esc(e.nit) + '<br>' : ''}${[e.direccion, e.ciudad].filter(Boolean).map(esc).join(' · ')}<br>${[e.telefono, e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
+    $('#gImprimir').innerHTML = `<article class="g-documento"><header class="g-doc-cab"><div class="g-doc-emisor">${B.marcaDocumento()}<div><strong>${esc(e.razon_social || 'AcademIA')}</strong>${e.nit ? 'NIT ' + esc(e.nit) + '<br>' : ''}${[e.direccion, e.ciudad].filter(Boolean).map(esc).join(' · ')}<br>${[e.telefono, e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="g-doc-numero"><h2>Cotización</h2><div class="g-doc-n">${esc(q.numero)}</div>Fecha: ${esc(fecha(q.fecha))}<br>Válida hasta: ${esc(fecha(q.validez))}</div></header>
       <section class="g-doc-cliente"><div><b>Cliente:</b> ${esc(q.cliente_nombre)}</div>${q.cliente_documento ? `<div><b>${esc(q.cliente_tipo_doc)}:</b> ${esc(q.cliente_documento)}</div>` : ''}${q.cliente_email ? `<div><b>Correo:</b> ${esc(q.cliente_email)}</div>` : ''}${q.cliente_telefono ? `<div><b>Teléfono:</b> ${esc(q.cliente_telefono)}</div>` : ''}</section>
       <table><thead><tr><th>Descripción</th><th class="num">Cantidad</th><th class="num">Valor unitario</th><th class="num">Valor</th></tr></thead><tbody>${its.map(it => `<tr><td>${esc(it.descripcion)}</td><td class="num">${numero(it.cantidad)}</td><td class="num">${cop(it.valor_unitario_cop)}</td><td class="num">${cop(Math.round(it.cantidad * it.valor_unitario_cop))}</td></tr>`).join('')}</tbody></table>
       <dl class="g-totales">${$('[data-totales]', dlg).innerHTML}</dl>
       <footer class="g-doc-pie">${q.condiciones ? `<p style="margin:0 0 6px"><b>Condiciones:</b> ${esc(q.condiciones)}</p>` : ''}<p style="margin:0">Esta cotización no es una factura.</p></footer></article>`;
-    const t = document.title; document.title = `${q.numero} ${q.cliente_nombre}`; window.print(); document.title = t;
+    descargarPDF($('#gImprimir').innerHTML, `${q.numero} ${q.cliente_nombre}`).catch(err => toast(mensajeError(err), true));
   });
 }
 

@@ -106,10 +106,67 @@ const TIPOS_ACT = [['nota', 'Nota', 'fa-sticky-note'], ['llamada', 'Llamada', 'f
 
 const METODOS = { transferencia: 'Transferencia', efectivo: 'Efectivo', tarjeta: 'Tarjeta', pse: 'PSE', convenio: 'Convenio', otro: 'Otro' };
 
+/* ================================================================ Excel y PDF */
+const cargados = {};
+function cargarScript(url, global) {
+  if (window[global]) return Promise.resolve(window[global]);
+  return cargados[url] ??= new Promise((ok, mal) => {
+    const s = Object.assign(document.createElement('script'), { src: url, async: true, crossOrigin: 'anonymous' });
+    s.onload = () => window[global] ? ok(window[global]) : mal(new Error('No se pudo cargar la librería.'));
+    s.onerror = () => { delete cargados[url]; mal(new Error('No se pudo cargar la librería. Revisa tu conexión.')); };
+    document.head.append(s);
+  });
+}
+const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const URL_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+const FORMATO_COP = '"$" #,##0;-"$" #,##0';
+/* hojas: [{ nombre, filas: [[encabezados], ...datos], pesos: [índices de columnas en pesos], fechas: [índices], anchos: [..] }] */
+async function exportarExcel(nombre, hojas) {
+  const XLSX = await cargarScript(URL_XLSX, 'XLSX');
+  const wb = XLSX.utils.book_new();
+  for (const h of hojas) {
+    const filas = h.filas.map((f, n) => n === 0 ? f : f.map((v, c) => (h.fechas || []).includes(c) && v ? new Date(String(v).slice(0, 10) + 'T12:00:00') : v));
+    const ws = XLSX.utils.aoa_to_sheet(filas.length ? filas : [['Sin registros']], { cellDates: true });
+    const rango = XLSX.utils.decode_range(ws['!ref']);
+    for (let r = 1; r <= rango.e.r; r++) for (let c = 0; c <= rango.e.c; c++) {
+      const celda = ws[XLSX.utils.encode_cell({ r, c })];
+      if (!celda) continue;
+      if ((h.pesos || []).includes(c) && celda.t === 'n') celda.z = FORMATO_COP;
+      if ((h.fechas || []).includes(c) && celda.t === 'd') celda.z = 'dd/mm/yyyy';
+    }
+    ws['!cols'] = (h.filas[0] || []).map((t, c) => ({ wch: h.anchos?.[c] || Math.min(45, Math.max(10, String(t ?? '').length + 2, ...h.filas.slice(1, 200).map(f => String(f[c] ?? '').length + 1))) }));
+    if (filas.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 0, c: rango.e.c } }) };
+    XLSX.utils.book_append_sheet(wb, ws, String(h.nombre || 'Datos').replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+  }
+  XLSX.writeFile(wb, nombre.endsWith('.xlsx') ? nombre : nombre + '.xlsx', { compression: true });
+}
+/* Compatibilidad: las exportaciones de listas ahora salen en Excel (una hoja) */
 function descargarCSV(nombre, filas) {
-  const csv = filas.map(f => f.map(v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })), download: nombre });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const pesos = [], fechas = [];
+  (filas[0] || []).forEach((t, c) => {
+    const col = filas.slice(1).map(f => f[c]).filter(v => v !== '' && v != null);
+    if (/valor|monto|total|subtotal|iva|precio|compr|ingreso|gasto|resultado|cop|neto|devengado|deducci|costo/i.test(t) && col.every(v => typeof v === 'number')) pesos.push(c);
+    if (/fecha|vence|mes/i.test(t) && col.length && col.every(v => /^\d{4}-\d{2}-\d{2}/.test(String(v)))) fechas.push(c);
+  });
+  return exportarExcel(nombre.replace(/\.csv$/i, '.xlsx'), [{ nombre: 'Datos', filas, pesos, fechas }])
+    .then(() => toast('Excel descargado'), e => toast(mensajeError(e), true));
+}
+/* PDF a partir del HTML de un documento (factura, cotización, comprobante) */
+async function descargarPDF(html, nombre) {
+  const html2pdf = await cargarScript(URL_PDF, 'html2pdf');
+  const caja = document.createElement('div');
+  caja.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff';
+  caja.innerHTML = html;
+  const doc = caja.firstElementChild;
+  doc.style.border = '0'; doc.style.borderRadius = '0';
+  const pagina = doc.classList.contains('fx');   // diseño de factura de página completa (la franja llega al borde)
+  if (pagina) doc.style.minHeight = '1122px';
+  document.body.append(caja);
+  try {
+    await Promise.all([...caja.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+    await html2pdf().set({ margin: pagina ? 0 : [10, 10, 12, 10], filename: nombre.replace(/[\\/:*?"<>|]/g, ' ').trim() + '.pdf', image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(doc).save();
+  } finally { caja.remove(); }
 }
 
 
@@ -257,7 +314,7 @@ async function vistaTabla(main, cfg) {
       <div class="g-cabecera">
         <div><h1>${esc(cfg.titulo)}</h1>${cfg.descripcion ? `<p>${cfg.descripcion}</p>` : ''}</div>
         <div class="g-herramientas">${cfg.herramientas || ''}
-          ${cfg.csv ? `<button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-download" aria-hidden="true"></i> Exportar</button>` : ''}
+          ${cfg.csv ? `<button type="button" class="g-boton g-boton-claro" data-csv><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>` : ''}
           ${cfg.nuevo && !cfg.soloLectura ? `<button type="button" class="g-boton" data-nuevo><i class="fas fa-plus" aria-hidden="true"></i> ${esc(cfg.nuevo)}</button>` : ''}</div>
       </div>
       ${typeof cfg.antes === 'function' ? cfg.antes(data, f) : (cfg.antes || '')}
@@ -289,10 +346,17 @@ async function vistaTabla(main, cfg) {
   cfg.enlazar?.(main, lista, recarga);
 }
 
+// Logo de los documentos (facturas, cotizaciones, desprendibles): el mismo emblema de la plataforma
+function marcaDocumento() {
+  const logo = document.querySelector('link[rel="icon"]')?.getAttribute('href') || 'logo-final.png';
+  return `<div class="g-doc-marca"><img src="${esc(logo)}" alt=""><span class="g-doc-palabra">Academ<b>IA</b></span></div>`;
+}
+
 export {
+  marcaDocumento,
   supabase, $, $$, esc, cop, copCorto, numero, hoy, fecha, fechaCorta, fechaHora, mesCorto, sumarDias, periodoActual, hhmm, minutos,
   soloDigitos, toast, mensajeError, dialogo, confirmar, opciones, campo, vacio, nulo, S, nombreCurso, nombreDocente, SERIES, colorCurso,
-  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
+  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, exportarExcel, descargarPDF, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
   nombreSalon, chip, pct, recargar, rangoFechas, controlRango, enlazarRango, subirArchivo, abrirArchivo, controlCampo, leerCampos,
   formCampos, fichaRegistro, vistaTabla
 };

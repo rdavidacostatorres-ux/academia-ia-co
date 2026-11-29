@@ -2,7 +2,7 @@
 import * as B from './g-base.js';
 const { supabase, $, $$, esc, cop, copCorto, numero, hoy, fecha, fechaCorta, fechaHora, mesCorto, sumarDias, periodoActual, hhmm, minutos,
   soloDigitos, toast, mensajeError, dialogo, confirmar, opciones, campo, vacio, nulo, S, nombreCurso, nombreDocente, SERIES, colorCurso,
-  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
+  ETAPAS, COLOR_ETAPA, ORIGENES, TIPOS_ACT, METODOS, descargarCSV, exportarExcel, descargarPDF, ahoraLocal, aLocal, enlaceWA, nombrePersona, nombreAdmin, nombreSede,
   nombreSalon, chip, pct, recargar, rangoFechas, controlRango, enlazarRango, subirArchivo, abrirArchivo, controlCampo, leerCampos,
   formCampos, fichaRegistro, vistaTabla } = B;
 
@@ -184,6 +184,7 @@ async function vistaNomina(main) {
         <div class="g-herramientas">
           <input type="month" data-mes value="${mesNomina}" aria-label="Mes">
           <button type="button" class="g-boton g-boton-claro" data-param><i class="fas fa-sliders-h" aria-hidden="true"></i> Parámetros ${param?.anio || ''}</button>
+          ${data.length ? `<button type="button" class="g-boton g-boton-claro" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button>` : ''}
           <button type="button" class="g-boton" data-liquidar><i class="fas fa-calculator" aria-hidden="true"></i> ${data.length ? 'Recalcular borradores' : 'Liquidar el mes'}</button>
         </div>
       </div>
@@ -214,13 +215,16 @@ async function vistaNomina(main) {
     toast(n ? `${n} ${n === 1 ? 'liquidación calculada' : 'liquidaciones calculadas'}` : 'No había nada nuevo para liquidar.'); recarga();
   });
   $('[data-param]', main).addEventListener('click', () => parametrosNomina(param, recarga));
+  $('[data-excel]', main)?.addEventListener('click', () => exportarExcel(`Nómina y honorarios ${mesNomina}.xlsx`, [{ nombre: mesNomina, pesos: [5, 6, 7, 8, 9, 10, 11, 12, 13], filas: [['Persona', 'Documento', 'Cargo', 'Tipo', 'Base', 'Devengado', 'Auxilio de transporte', 'Salud', 'Pensión', 'Fondo de solidaridad', 'Retención', 'Otros descuentos', 'Neto', 'Costo total', 'Estado', 'Planilla verificada']]
+    .concat(data.map(l => { const p = persona(l.personal_id); return [nombrePersona(p), p.documento, p.cargo, l.tipo === 'laboral' ? 'Nómina' : 'Honorarios', l.tipo === 'laboral' ? `${l.dias} días` : l.horas ? `${l.horas} h` : 'Mensual', l.devengado, l.aux_transporte, l.salud, l.pension, l.fsp, l.retencion, l.otros_descuentos, l.neto, l.costo_total, ESTL[l.estado], l.tipo === 'laboral' ? '' : (l.planilla_verificada ? 'Sí' : 'No')]; })) }])
+    .then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
   $$('[data-ver]', main).forEach(b => b.addEventListener('click', () => verLiquidacion(data.find(l => l.id === b.dataset.ver), persona, recarga)));
 }
 function verLiquidacion(l, persona, alCambiar) {
   const p = persona(l.personal_id);
   const filas = (obj, signo = '') => Object.entries(obj || {}).filter(([k]) => k !== 'ibc').map(([k, v]) => `<tr><td>${esc(ETQ_APORTES[k] || k)}</td><td class="num">${signo}${cop(v)}</td></tr>`).join('');
   const cuerpo = `<article class="g-documento">
-    <header class="g-doc-cab"><div class="g-doc-emisor"><img src="logo.png" alt=""><div><strong>${esc(S.config?.razon_social || 'AcademIA')}</strong>${S.config?.nit ? 'NIT ' + esc(S.config.nit) : ''}</div></div>
+    <header class="g-doc-cab"><div class="g-doc-emisor">${B.marcaDocumento()}<div><strong>${esc(S.config?.razon_social || 'AcademIA')}</strong>${S.config?.nit ? 'NIT ' + esc(S.config.nit) : ''}</div></div>
       <div class="g-doc-numero"><h2>${l.tipo === 'laboral' ? 'Comprobante de nómina' : 'Liquidación de honorarios'}</h2><div class="g-doc-n">${esc(l.periodo)}</div></div></header>
     <section class="g-doc-cliente"><div><b>Nombre:</b> ${esc(nombrePersona(p))}</div><div><b>${esc(p.tipo_doc || 'CC')}:</b> ${esc(p.documento || '—')}</div><div><b>Cargo:</b> ${esc(p.cargo || '—')}</div>
       <div><b>Base:</b> ${l.tipo === 'laboral' ? `${l.dias} días · salario ${cop(p.salario_mensual)}` : l.horas ? `${numero(l.horas)} horas × ${cop(l.valor_hora)}` : 'Honorario mensual'}</div></section>
@@ -241,7 +245,7 @@ function verLiquidacion(l, persona, alCambiar) {
       ${campo('Otros descuentos (COP)', `<input name="otros" type="number" min="0" step="1" value="${l.otros_descuentos}" ${l.estado === 'borrador' ? '' : 'readonly'}>`)}
       ${l.tipo !== 'laboral' ? `<label class="g-campo"><span>Seguridad social</span><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="planilla" style="width:auto;min-height:0" ${l.planilla_verificada ? 'checked' : ''}> Verifiqué la planilla PILA del contratista</label></label>` : ''}
       ${campo('Notas', `<input name="notas" value="${esc(l.notas)}">`, 'g-ancho')}</div>` : ''),
-    pie: `<button type="button" class="g-boton g-boton-claro g-izq" data-imprimir><i class="fas fa-print" aria-hidden="true"></i> Imprimir o PDF</button>
+    pie: `<button type="button" class="g-boton g-boton-claro g-izq" data-imprimir><i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar PDF</button>
       ${l.estado !== 'pagada' ? `<button type="submit" class="g-boton g-boton-claro" value="guardar">Guardar</button>` : ''}
       ${l.estado === 'borrador' ? `<button type="submit" class="g-boton" value="aprobar">Aprobar</button>` : ''}
       ${l.estado === 'aprobada' ? `<button type="submit" class="g-boton g-boton-claro" value="borrador">Volver a borrador</button><button type="submit" class="g-boton g-boton-ok" value="pagar"><i class="fas fa-check" aria-hidden="true"></i> Registrar pago</button>` : ''}`,
@@ -260,7 +264,7 @@ function verLiquidacion(l, persona, alCambiar) {
       cerrar(); toast({ aprobar: 'Liquidación aprobada', pagar: 'Pago registrado como gasto', borrador: 'Volvió a borrador' }[accion] || 'Guardado'); alCambiar?.();
     }
   });
-  $('[data-imprimir]', dlg).addEventListener('click', () => { $('#gImprimir').innerHTML = cuerpo; window.print(); });
+  $('[data-imprimir]', dlg).addEventListener('click', () => descargarPDF(cuerpo, `${l.tipo === 'laboral' ? 'Nómina' : 'Honorarios'} ${l.periodo} ${nombrePersona(p)}`).then(() => toast('PDF descargado'), e => toast(mensajeError(e), true)));
 }
 function parametrosNomina(p, alCambiar) {
   const C = [
