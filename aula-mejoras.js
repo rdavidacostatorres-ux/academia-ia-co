@@ -28,6 +28,7 @@ const esPersonal = () => perfil && ['admin', 'teacher'].includes(perfil.role);
 function pintarBienvenida() {
   const seccion = $('#cursos-section');
   if (!seccion || !perfil || $('#am-bienvenida')) return;
+  if (perfil.role === 'student') return;   // el estudiante tiene su propio Inicio (aula-ruta.js)
   const nombre = perfil.nombres || String(perfil.nombre || '').split(' ')[0] || '';
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
@@ -97,6 +98,9 @@ async function idCursoAbierto() {
   return data?.[0]?.id ? String(data[0].id) : null;
 }
 
+// Desde el editor de módulos: abre la subida con el curso, el módulo y la sección ya elegidos
+window.amAbrirSubida = (curso, modulo = null, seccion = null) => abrirSubida(String(curso), null, modulo ?? null, seccion);
+
 window.amAbrirSubidaDesdeInicio = async () => {
   const { data } = await supabase.from('cursos').select('id, nombre').order('nombre');
   const cursos = data || [];
@@ -126,11 +130,28 @@ function clasificarEnlace(url) {
   return { tipo: 'Enlace', icono: 'fa-link', capsula: 'articulo' };
 }
 
-let items = [];     // { id, kind: 'archivo'|'enlace', file?, url?, titulo, tipo, icono, capsula? }
+let items = [];     // { id, kind: 'archivo'|'enlace', file?, url?, titulo, tipo, icono, capsula?, seccion }
 let cursosElegibles = null;
+let moduloPreferido = null;
+let seccionPreferida = null;
+// Partes del módulo en el orden en que las vive el estudiante
+const SECCIONES = {
+  video: 'Clase en video',
+  apoyo: 'Material de apoyo (descargable)',
+  complementario: 'Material complementario',
+};
+const seccionesPara = it => it.kind === 'archivo' ? ['apoyo', 'complementario'] : ['video', 'apoyo', 'complementario'];
+const seccionInicial = it => {
+  const opciones = seccionesPara(it);
+  if (seccionPreferida && opciones.includes(seccionPreferida) && !(seccionPreferida === 'video' && it.capsula !== 'video')) return seccionPreferida;
+  if (it.kind === 'archivo') return 'apoyo';
+  return it.capsula === 'video' ? 'video' : 'complementario';
+};
 
-function abrirSubida(idForzado = null, listaCursos = null) {
+function abrirSubida(idForzado = null, listaCursos = null, modulo = null, seccion = null) {
   cursosElegibles = listaCursos;
+  moduloPreferido = modulo;
+  seccionPreferida = seccion;
   items = [];
   cerrarSubida();
   const capa = document.createElement('div');
@@ -140,7 +161,7 @@ function abrirSubida(idForzado = null, listaCursos = null) {
     <div class="am-dialogo" role="dialog" aria-modal="true" aria-labelledby="am-subida-titulo">
       <button type="button" class="am-cerrar" aria-label="Cerrar">&times;</button>
       <h2 id="am-subida-titulo"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i> Subir material</h2>
-      <p class="am-ayuda">Arrastra archivos o pega enlaces. El aula los organiza sola: documentos como guías descargables y videos o presentaciones en línea como cápsulas.</p>
+      <p class="am-ayuda">Arrastra archivos o pega enlaces y elige en qué parte del módulo va cada uno. El estudiante los verá en este orden: clase en video, material de apoyo y material complementario.</p>
       <div class="am-fila">
         ${listaCursos ? `<label>Curso<select id="am-curso">${listaCursos.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}
         <label>Módulo<select id="am-modulo"><option value="">Cargando módulos…</option></select></label>
@@ -204,7 +225,8 @@ async function cargarModulos() {
   sel.innerHTML = `<option value="">Sin módulo (material general)</option>
     ${(data || []).map(m => `<option value="${esc(m.id)}">${esc(m.titulo)}</option>`).join('')}
     <option value="__nuevo">+ Crear un módulo nuevo…</option>`;
-  if (data?.length) sel.value = data[data.length - 1].id;   // el último módulo, donde suele ir lo nuevo
+  if (moduloPreferido !== null && moduloPreferido !== undefined && (moduloPreferido === '' || (data || []).some(m => String(m.id) === String(moduloPreferido)))) sel.value = moduloPreferido;
+  else if (data?.length) sel.value = data[data.length - 1].id;   // el último módulo, donde suele ir lo nuevo
   $('#am-nuevo-modulo').hidden = true;
 }
 
@@ -212,7 +234,9 @@ function agregarArchivos(lista) {
   for (const file of Array.from(lista || [])) {
     if (file.size > MAX_MB * 1024 * 1024) { toast(`"${file.name}" supera ${MAX_MB} MB. Súbelo a Drive o YouTube y pega el enlace.`, 'warning'); continue; }
     const t = TIPOS.find(x => x.re.test(file.name)) || { tipo: 'Archivo', icono: 'fa-file' };
-    items.push({ id: crypto.randomUUID(), kind: 'archivo', file, titulo: tituloDe(file.name), tipo: t.tipo, icono: t.icono });
+    const it = { id: crypto.randomUUID(), kind: 'archivo', file, titulo: tituloDe(file.name), tipo: t.tipo, icono: t.icono };
+    it.seccion = seccionInicial(it);
+    items.push(it);
   }
   pintarLista();
 }
@@ -226,7 +250,9 @@ function agregarEnlaces() {
     const t = clasificarEnlace(url);
     let titulo = '';
     try { const u = new URL(url); titulo = (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, '').slice(0, 70); } catch { /* */ }
-    items.push({ id: crypto.randomUUID(), kind: 'enlace', url, titulo: t.tipo === 'Video' ? 'Video de la clase' : titulo, ...t });
+    const it = { id: crypto.randomUUID(), kind: 'enlace', url, titulo: t.tipo === 'Video' ? 'Video de la clase' : titulo, ...t };
+    it.seccion = seccionInicial(it);
+    items.push(it);
   }
   area.value = '';
   if (malos) toast(`${malos} enlace(s) no son válidos. Deben empezar por https://`, 'warning');
@@ -241,13 +267,19 @@ function pintarLista() {
       <i class="fas ${it.icono}" aria-hidden="true"></i>
       <div class="am-item-datos">
         <input type="text" value="${esc(it.titulo)}" maxlength="140" aria-label="Título del material" data-titulo="${it.id}">
-        <span>${esc(it.tipo)}${it.kind === 'archivo' ? ' · ' + (it.file.size / 1048576).toFixed(1) + ' MB · se publica como guía descargable' : ' · se publica como cápsula'}</span>
+        <span>${esc(it.tipo)}${it.kind === 'archivo' ? ' · ' + (it.file.size / 1048576).toFixed(1) + ' MB' : ''}${it.kind === 'archivo' && it.tipo === 'Video' ? ' · para que se reproduzca en el aula, súbelo a YouTube o Drive y pega el enlace' : ''}</span>
+        <label class="am-seccion">Va en
+          <select data-seccion="${it.id}">${seccionesPara(it).map(k => `<option value="${k}" ${it.seccion === k ? 'selected' : ''}>${SECCIONES[k]}</option>`).join('')}</select>
+        </label>
         <div class="am-barra"><div class="am-barra-fill"></div></div>
       </div>
       <button type="button" class="am-quitar" data-quitar="${it.id}" aria-label="Quitar ${esc(it.titulo)}">&times;</button>
     </li>`).join('');
   ul.querySelectorAll('[data-titulo]').forEach(inp => inp.addEventListener('input', () => {
     const it = items.find(x => x.id === inp.dataset.titulo); if (it) it.titulo = inp.value;
+  }));
+  ul.querySelectorAll('[data-seccion]').forEach(sel => sel.addEventListener('change', () => {
+    const it = items.find(x => x.id === sel.dataset.seccion); if (it) it.seccion = sel.value;
   }));
   ul.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => {
     items = items.filter(x => x.id !== b.dataset.quitar); pintarLista();
@@ -288,7 +320,21 @@ async function publicar() {
     try {
       progreso(it.id, 15);
       const titulo = (it.titulo || '').trim() || (it.kind === 'archivo' ? tituloDe(it.file.name) : 'Material');
-      if (it.kind === 'archivo') {
+      if (it.kind === 'archivo' && it.seccion === 'complementario') {
+        const ext = (it.file.name.split('.').pop() || 'bin').toLowerCase();
+        const ruta = `capsulas/${curso}/${crypto.randomUUID().slice(0, 12)}.${ext}`;
+        const { data: subida, error: e1 } = await supabase.storage.from('archivos').upload(ruta, it.file, { contentType: it.file.type || undefined });
+        if (e1) throw e1;
+        progreso(it.id, 70);
+        const { data: { publicUrl } } = supabase.storage.from('archivos').getPublicUrl(subida.path);
+        const { error } = await supabase.from('capsulas')
+          .insert({ curso_id: curso, modulo_id: moduloId, titulo, tipo: /presentaci/i.test(it.tipo) ? 'presentacion' : 'articulo', url: publicUrl, descripcion: '', duracion: null, user_id: user.id });
+        if (error) { await supabase.storage.from('archivos').remove([subida.path]); throw error; }
+      } else if (it.kind === 'enlace' && it.seccion === 'apoyo') {
+        const { error } = await supabase.from('guias')
+          .insert({ curso_id: curso, modulo_id: moduloId, titulo, contenido: '', visibilidad, user_id: user.id, enlaces: [{ url: it.url, texto: titulo }], archivos: [] });
+        if (error) throw error;
+      } else if (it.kind === 'archivo') {
         const { data: guia, error } = await supabase.from('guias')
           .insert({ curso_id: curso, modulo_id: moduloId, titulo, contenido: '', visibilidad, user_id: user.id, enlaces: [], archivos: [] })
           .select('id').single();
@@ -305,8 +351,9 @@ async function publicar() {
         }).eq('id', guia.id);
         if (e3) throw e3;
       } else {
+        const tipo = it.seccion === 'video' ? 'video' : (it.capsula === 'video' ? 'articulo' : it.capsula);
         const { error } = await supabase.from('capsulas')
-          .insert({ curso_id: curso, modulo_id: moduloId, titulo, tipo: it.capsula, url: it.url, descripcion: '', duracion: null, user_id: user.id });
+          .insert({ curso_id: curso, modulo_id: moduloId, titulo, tipo, url: it.url, descripcion: '', duracion: null, user_id: user.id });
         if (error) throw error;
       }
       progreso(it.id, 100, 'ok');

@@ -99,7 +99,7 @@ function aplicarPermisosCurso() {
     const elemento = document.getElementById(id);
     if (elemento) elemento.style.display = puedeGestionar ? '' : 'none';
   });
-  const pestañasEstudiante = new Set(['btnPresentacion', 'btnContenido', 'btnTareas', 'btnTests', 'btnClasesVivo', 'btnCertificado']);
+  const pestañasEstudiante = new Set(['btnPresentacion', 'btnContenido', 'btnTests', 'btnCertificado']);
   document.querySelectorAll('#curso-detalle-section .curso-nav > button').forEach(boton => {
     if (esEstudiante) boton.style.display = pestañasEstudiante.has(boton.id) ? '' : 'none';
     else if (!boton.classList.contains('admin-course-tab')) boton.style.display = '';
@@ -683,7 +683,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('curso-detalle-section') ||
     document.getElementById('dashboard-section');
   if (isCoursePage) {
-    const seccionInicial = window.location.hash ? window.location.hash.substring(1) : 'cursos';
+    const seccionInicial = window.location.hash ? window.location.hash.substring(1) : (esEstudianteActual() ? 'inicio' : 'cursos');
     mostrarSeccion(seccionInicial);
     document.getElementById('añadirCurso')?.addEventListener('submit', agregarCurso);
     document.getElementById('admin-create-user-form')?.addEventListener('submit', crearUsuario);
@@ -752,9 +752,11 @@ let estudiantes = [];
 let avisos = [];
 let modulos = [];
 let progresoContenido = [];
+let accesosCurso = [];
 let contenidoSeleccionado = null;
 
 const secciones = {
+  inicio: document.getElementById('inicio-section'),
   cursos: document.getElementById('cursos-section'),
   cursoDetalle: document.getElementById('curso-detalle-section'),
   dashboard: document.getElementById('dashboard-section'),
@@ -803,6 +805,9 @@ function mostrarSeccion(seccion) {
     secciones[seccion].classList.add('active');
   }
   switch (seccion) {
+    case 'inicio':
+      window.aulaRuta?.renderInicio?.();
+      break;
     case 'cursos':
       renderizarCursos();
       break;
@@ -887,6 +892,7 @@ async function cargarDatos(userRole) {
     capsulas = [];
     modulos = [];
     progresoContenido = [];
+    accesosCurso = [];
     rolesUsuarioPorCurso = new Map();
     let shouldLoadData = true;
     const { data: inscripciones, error: inscripcionesError } = await supabase
@@ -943,15 +949,16 @@ async function cargarContenidoCursos(cursosIds, userId) {
     supabase.from('capsulas').select('*').in('curso_id', cursosIds),
     supabase.from('curso_modulos').select('*').in('curso_id', cursosIds).order('orden', { ascending: true }),
     supabase.from('progreso_contenido').select('*').eq('estudiante_id', userId).in('curso_id', cursosIds),
-    supabase.from('test_intentos').select('*').eq('estudiante_id', userId).in('curso_id', cursosIds)
+    supabase.from('test_intentos').select('*').eq('estudiante_id', userId).in('curso_id', cursosIds),
+    supabase.from('accesos_curso').select('*').eq('estudiante_id', userId).in('curso_id', cursosIds)
   ]);
-  const nombres = ['guías', 'tareas', 'evaluaciones', 'cápsulas', 'módulos', 'progreso', 'intentos'];
-  const fallidas = consultas.map((resultado, indice) => resultado.error ? nombres[indice] : null).filter(Boolean);
+  const nombres = ['guías', 'tareas', 'evaluaciones', 'cápsulas', 'módulos', 'progreso', 'intentos', 'accesos'];
+  const fallidas = consultas.map((resultado, indice) => resultado.error && indice < 7 ? nombres[indice] : null).filter(Boolean);
   if (fallidas.length) {
     console.error('Error al cargar contenido', consultas.filter(resultado => resultado.error));
     mostrarToast(`No se pudieron cargar: ${fallidas.join(', ')}. Recarga la página o contacta al administrador.`, 'error');
   }
-  [guias, tareas, tests, capsulas, modulos, progresoContenido, testIntentos] = consultas.map(resultado => resultado.data || []);
+  [guias, tareas, tests, capsulas, modulos, progresoContenido, testIntentos, accesosCurso] = consultas.map(resultado => resultado.data || []);
 }
 
 async function getCurrentUser() {
@@ -2101,7 +2108,9 @@ function renderizarCursos() {
     if (lista) {
       const cursoElement = document.createElement('div');
       cursoElement.className = 'course-card';
+      const acceso = accesosCurso.find(item => String(item.curso_id) === String(curso.id));
       cursoElement.innerHTML = `
+        ${curso.imagen_url ? `<div class="course-cover"><img data-portada="${escaparHtml(curso.imagen_url)}" alt="" loading="lazy"></div>` : ''}
         <div class="course-body" style="${headerStyle}">
           <div class="course-accent" style="background-color:${colorCurso}"></div>
           <div class="course-heading">
@@ -2120,6 +2129,7 @@ function renderizarCursos() {
             <span><strong>${horasContenido}</strong><small>Horas de contenido</small></span>
             <span><strong>${progreso.porcentaje}%</strong><small>Porcentaje completado</small></span>
           </div>
+          ${esEstudiante ? `<p class="course-last-access"><i class="far fa-clock" aria-hidden="true"></i> ${acceso ? `Último acceso: ${formatearHaceCuanto(acceso.ultimo_acceso)}` : 'Aún no has ingresado'}</p>` : ''}
           <div class="course-actions">
             <button onclick="entrarCurso(${curso.id})" class="btn-entrar icon-btn" title="Entrar al curso" aria-label="Entrar al curso">
               <i class="fas fa-play-circle"></i><span>${progreso.porcentaje > 0 ? 'Continuar curso' : 'Entrar al curso'}</span>
@@ -2150,7 +2160,61 @@ function renderizarCursos() {
       sidebarCursos.appendChild(sidebarItem);
     }
   });
+  if (lista && esEstudiante) {
+    const ayuda = document.createElement('aside');
+    ayuda.className = 'course-help-box';
+    ayuda.innerHTML = `
+      <i class="fas fa-headset" aria-hidden="true"></i>
+      <div><strong>¿Necesitas ayuda?</strong><span>Escríbenos y te respondemos lo antes posible.</span></div>
+      <a class="btn-secondary" href="gestion.html#mi-soporte">Contactar soporte</a>`;
+    lista.appendChild(ayuda);
+  }
+  if (lista) cargarPortadasCursos(lista);
   actualizarEstadisticas();
+  window.aulaRuta?.alActualizar?.();
+}
+
+function formatearHaceCuanto(fecha) {
+  if (!fecha) return 'sin registro';
+  const ms = Date.now() - new Date(fecha).getTime();
+  const min = Math.round(ms / 60000);
+  if (min < 2) return 'hace un momento';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} ${h === 1 ? 'hora' : 'horas'}`;
+  const d = Math.round(h / 24);
+  if (d === 1) return 'ayer';
+  if (d < 30) return `hace ${d} días`;
+  return new Date(fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+const portadasFirmadas = new Map();
+async function obtenerUrlPortada(valor) {
+  if (!valor) return '';
+  if (/^https?:\/\//i.test(valor)) return valor;
+  const guardada = portadasFirmadas.get(valor);
+  if (guardada && guardada.vence > Date.now()) return guardada.url;
+  const { data, error } = await supabase.storage.from('archivos').createSignedUrl(valor, 3600);
+  if (error || !data?.signedUrl) return '';
+  portadasFirmadas.set(valor, { url: data.signedUrl, vence: Date.now() + 3300000 });
+  return data.signedUrl;
+}
+
+async function cargarPortadasCursos(raiz = document) {
+  for (const img of raiz.querySelectorAll('img[data-portada]')) {
+    const url = await obtenerUrlPortada(img.dataset.portada);
+    if (url) img.src = url; else img.closest('.course-cover, .ruta-portada-img')?.remove();
+  }
+}
+
+async function registrarAccesoCurso(cursoId, moduloId) {
+  if (!esEstudianteActual() || !currentUserId) return;
+  const registro = { estudiante_id: currentUserId, curso_id: cursoId, ultimo_acceso: new Date().toISOString() };
+  if (moduloId) registro.ultimo_modulo_id = moduloId;
+  const { data, error } = await supabase.from('accesos_curso').upsert(registro, { onConflict: 'estudiante_id,curso_id' }).select();
+  if (error || !data?.[0]) return;
+  accesosCurso = accesosCurso.filter(item => String(item.curso_id) !== String(cursoId));
+  accesosCurso.push(data[0]);
 }
 
 function actualizarEstadisticas() {
@@ -3071,6 +3135,14 @@ async function renderizarAprendizaje() {
   const modulosCurso = modulos.filter(item => item.curso_id === cursoActual.id).sort((a, b) => Number(a.orden) - Number(b.orden));
   const grupos = [...modulosCurso, { id: '', titulo: 'Contenido general', orden: 999999, esGeneral: true }]
     .filter(modulo => modulo.esGeneral ? obtenerItemsModulo('').length > 0 || modulosCurso.length === 0 : true);
+  if (window.aulaRuta?.renderModulos && (esEstudianteActual() || window.aulaRuta.vistaEstudiante)) {
+    await window.aulaRuta.renderModulos(contenedor);
+    return;
+  }
+  if (!esEstudianteActual() && window.aulaRuta?.renderEditor) {
+    await window.aulaRuta.renderEditor(contenedor);
+    return;
+  }
   if (esEstudianteActual()) {
     const prioridad = item => item.tipoContenido === 'capsula' && item.tipo === 'video' ? 1
       : item.tipoContenido === 'guia' ? 2
@@ -3172,6 +3244,7 @@ async function entrarCurso(id) {
   mostrarSeccion('cursoDetalle');
   aplicarPermisosCurso();
   mostrarSeccionCurso('presentacion');
+  registrarAccesoCurso(cursoActual.id);
   await cargarParticipantesCurso();
   renderizarGuias();
   renderizarTareas();
@@ -5125,6 +5198,7 @@ async function renderizarPresentacionCurso() {
       </div>
     `;
   }
+  await window.aulaRuta?.renderPresentacion?.();
 }
 
 async function obtenerPerfilActual() {
@@ -8129,6 +8203,22 @@ async function exportarEntregasCSV(tareaId) {
 }
 
 window.entrarCurso = entrarCurso;
+// Puente de solo lectura para aula-ruta.js (experiencia de estudiantes y docentes)
+window.__aula = {
+  get cursos() { return cursos; }, get guias() { return guias; }, get capsulas() { return capsulas; },
+  get tests() { return tests; }, get testIntentos() { return testIntentos; }, get tareas() { return tareas; },
+  get entregas() { return entregas; }, get modulos() { return modulos; }, get progreso() { return progresoContenido; },
+  get accesos() { return accesosCurso; }, get cursoActual() { return cursoActual; },
+  get usuarioId() { return currentUserId; }, get rol() { return currentUserRole; },
+  esEstudiante: esEstudianteActual, puedeGestionar: puedeGestionarCurso, resumen: obtenerResumenProgresoCurso,
+  barra: renderizarBarraProgreso, reproductor: renderizarReproductorCapsula, markdown: previsualizarMarkdown,
+  url: normalizarUrlRecurso, aprobacion: obtenerPorcentajeAprobacion, aprueba: intentoApruebaTest,
+  completado: contenidoEstaCompletado, haceCuanto: formatearHaceCuanto, portadas: cargarPortadasCursos,
+  urlPortada: obtenerUrlPortada, registrarAcceso: registrarAccesoCurso, requisitosCertificado: obtenerRequisitosCertificado,
+  profesores: obtenerProfesoresCurso, toast: mostrarToast, escapar: escaparHtml,
+  refrescar: async () => { renderizarCursos(); await renderizarAprendizaje(); await renderizarPresentacionCurso(); },
+  recargar: async () => { await cargarDatos(currentUserRole); if (cursoActual) cursoActual = cursos.find(c => String(c.id) === String(cursoActual.id)) || cursoActual; }
+};
 window.editarCurso = editarCurso;
 window.editarClase = editarClase;
 window.eliminarCurso = eliminarCurso;

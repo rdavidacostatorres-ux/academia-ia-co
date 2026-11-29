@@ -20,6 +20,7 @@
   <title>Aula virtual | AcademIA</title>
   <link rel="stylesheet" href="class.css">
   <link rel="stylesheet" href="aula-mejoras.css">
+  <link rel="stylesheet" href="aula-ruta.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -46,6 +47,10 @@
     <div id="sidebar-menu" class="sidebar-menu">
       <ul class="main-menu">
         <h4 style="margin-left: 10px;">Bienvenido <span id="sidebarWelcomeUser"></span></h4>
+        <li class="menu-item student-primary-menu" id="menuInicio" onclick="mostrarSeccion('inicio')">
+          <i class="fas fa-house"></i>
+          <span>Inicio</span>
+        </li>
         <li class="menu-item" id="menuCursos" onclick="mostrarSeccion('cursos')">
           <i class="fas fa-book-open"></i>
           <span>Mis cursos</span>
@@ -58,11 +63,11 @@
           <i class="fas fa-user"></i>
           <span>Mi perfil</span>
         </li>
-        <li class="menu-item" onclick="mostrarSeccion('calificaciones')">
+        <li class="menu-item extended-menu-item" onclick="mostrarSeccion('calificaciones')">
           <i class="fas fa-graduation-cap"></i>
           <span>Académico</span>
         </li>
-        <li class="menu-item" onclick="mostrarSeccion('calendario')">
+        <li class="menu-item extended-menu-item" onclick="mostrarSeccion('calendario')">
           <i class="fas fa-calendar-alt"></i>
           <span>Calendario</span>
         </li>
@@ -118,6 +123,8 @@
   <main class="main-content" id="contenido-lms">
 <div class="container">
       <!-- Vista principal de cursos -->
+      <section id="inicio-section" aria-labelledby="ruta-inicio-titulo"><div id="ruta-inicio"></div></section>
+
       <section id="cursos-section" class="active">
         <div class="page-title-card">
           <span class="form-eyebrow">Académico</span>
@@ -294,8 +301,8 @@
           <section id="contenido-section" class="curso-seccion">
             <div class="page-title-card">
               <span class="form-eyebrow">Ruta de aprendizaje</span>
-              <h2><i class="fas fa-list-ul"></i> Contenido del curso</h2>
-              <p>Selecciona un recurso, completa la actividad y revisa tu avance en tiempo real.</p>
+              <h2><i class="fas fa-list-ul"></i> Módulos del curso</h2>
+              <p>Crea los módulos y agrega a cada uno su clase, materiales, foro y evaluación.</p>
             </div>
             <div class="module-manager admin-course-tab">
               <div class="field-group">
@@ -711,6 +718,7 @@
 
   <script type="module" src="class.js"></script>
   <script type="module" src="aula-mejoras.js"></script>
+  <script type="module" src="aula-ruta.js"></script>
   <!-- FullCalendar -->
   <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js'></script>
   <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/locales/es.min.js'></script>
