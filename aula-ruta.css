@@ -461,8 +461,8 @@ body.panel-gestion .sidebar .sidebar-footer-copy, body.panel-gestion .sidebar .s
   body.panel-gestion:not(.sidebar-expanded) .sidebar .panel-marca,
   body.panel-gestion:not(.sidebar-expanded) .sidebar .main-menu > h4 { display: none !important; }
   body.panel-gestion:not(.sidebar-expanded) .sidebar .main-menu { padding: 10px 6px !important; }
-  body.panel-gestion:not(.sidebar-expanded) .sidebar .main-menu .menu-item { justify-content: center; padding: 10px 0 !important; }
-  body.panel-gestion:not(.sidebar-expanded) .sidebar .panel-enlace a { justify-content: center; padding: 10px 0; }
+  body.panel-gestion:not(.sidebar-expanded) .sidebar .main-menu .menu-item { justify-content: center; padding: 0 !important; }
+  body.panel-gestion:not(.sidebar-expanded) .sidebar .panel-enlace a { justify-content: center; padding: 0; }
   body.panel-gestion:not(.sidebar-expanded) .sidebar .main-menu .menu-item span { display: none; }
   body.panel-gestion:not(.sidebar-expanded) .sidebar .sidebar-header { padding: 10px 6px !important; justify-content: center !important; }
   body.panel-gestion:not(.sidebar-expanded) .sidebar .sidebar-header img { max-width: 44px !important; height: 28px !important; }
@@ -587,3 +587,68 @@ body.panel-gestion .sidebar .sidebar-header img { height: 36px !important; width
 
 /* "Continúa donde quedaste": solo el curso y su barra de avance, sin portada */
 .ruta-continuar { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* ================= Menú lateral en el teléfono: filas compactas y sin cortes ================= */
+@media (max-width: 767px) and (orientation: portrait) {
+  body.panel-gestion.logged-in .sidebar {
+    top: var(--ruta-nav-h, 62px) !important;
+    height: calc(100svh - var(--ruta-nav-h, 62px)) !important;
+    height: calc(100dvh - var(--ruta-nav-h, 62px)) !important;
+  }
+  body.panel-gestion .sidebar .main-menu .menu-item,
+  body.panel-gestion .sidebar .panel-enlace a { box-sizing: border-box !important; }
+  body.panel-gestion .sidebar .main-menu .menu-item { min-height: 44px !important; height: auto !important; }
+
+  /* Abierto */
+  body.panel-gestion.sidebar-expanded .sidebar .sidebar-header { min-height: 56px; padding: 8px 16px !important; }
+  body.panel-gestion.sidebar-expanded .sidebar .sidebar-menu { padding: 4px 8px 10px !important; gap: 0 !important; }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu { gap: 0 !important; padding: 0 !important; }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu > h4 { margin: 10px 12px 2px !important; font-size: .84rem !important; }
+  body.panel-gestion.sidebar-expanded .sidebar .panel-grupo { margin: 14px 12px 4px; }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu .menu-item {
+    display: flex; align-items: center; gap: 12px !important; grid-template-columns: none !important;
+    padding: 0 12px !important; margin: 0 0 2px !important; font-size: .98rem !important;
+  }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu .menu-item i {
+    width: 20px !important; height: auto !important; flex: none; font-size: 1.02rem !important; display: inline-flex; justify-content: center;
+  }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu .menu-item span {
+    opacity: 1 !important; transform: none !important; padding: 0 !important; overflow: visible; white-space: nowrap;
+  }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu .panel-enlace { padding: 0 !important; }
+  body.panel-gestion.sidebar-expanded .sidebar .panel-enlace a { min-height: 44px; padding: 0 12px; gap: 12px; }
+  body.panel-gestion.sidebar-expanded .sidebar .main-menu .menu-item.active::before { left: -8px; }
+
+  /* Pie del menú: solo "Cerrar sesión" (el perfil ya está en "Mi perfil") */
+  body.panel-gestion .sidebar .sidebar-footer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important; flex: none; }
+  body.panel-gestion .sidebar .sidebar-footer .user-profile-btn,
+  body.panel-gestion .sidebar .sidebar-footer .sidebar-footer-copy { display: none !important; }
+  body.panel-gestion .sidebar .sidebar-footer .auth-btn { min-height: 44px; margin: 0 !important; }
+}
+
+/* Cada rol ve solo sus opciones, también en el teléfono (una regla antigua las forzaba todas visibles) */
+body.panel-gestion:not(.student-role) .sidebar .main-menu .menu-item.student-primary-menu,
+body.panel-gestion.student-role .sidebar .main-menu .menu-item.extended-menu-item,
+body.panel-gestion .sidebar .main-menu .menu-item#configBtn { display: none !important; }
+@media (max-width: 767px) and (orientation: portrait) {
+  body.panel-gestion.logged-in .sidebar .main-menu .menu-item {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; grid-template-columns: none !important; text-align: left !important;
+  }
+  body.panel-gestion.logged-in.sidebar-expanded .sidebar .main-menu .menu-item { justify-content: flex-start !important; }
+  body.panel-gestion.logged-in:not(.sidebar-expanded) .sidebar .main-menu .menu-item { justify-content: center !important; }
+  body.panel-gestion.logged-in .sidebar .main-menu .panel-enlace a { flex: 1 1 auto; }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  body.panel-gestion.logged-in .sidebar { display: flex !important; flex-direction: column !important; }
+  body.panel-gestion.logged-in .sidebar .sidebar-header { flex: none !important; }
+  body.panel-gestion.logged-in .sidebar .sidebar-menu { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; }
+  body.panel-gestion.logged-in .sidebar .sidebar-footer { flex: none !important; margin-top: 0 !important; }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  body.panel-gestion.logged-in .sidebar {
+    bottom: auto !important; min-height: 0 !important;
+    height: calc(100vh - var(--ruta-nav-h, 62px)) !important;
+    height: calc(100dvh - var(--ruta-nav-h, 62px)) !important;
+    max-height: calc(100dvh - var(--ruta-nav-h, 62px)) !important;
+  }
+}

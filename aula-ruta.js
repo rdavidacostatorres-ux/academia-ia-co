@@ -998,8 +998,20 @@ window.aulaRuta = {
 
 navCurso();
 
+// En el teléfono el menú lateral empieza justo debajo de la barra superior, mida lo que mida
+function ajustarAlturaBarra() {
+  const barra = document.querySelector('.navbar');
+  if (!barra) return;
+  const alto = Math.max(48, Math.round(barra.getBoundingClientRect().bottom));
+  document.documentElement.style.setProperty('--ruta-nav-h', alto + 'px');
+}
+ajustarAlturaBarra();
+window.addEventListener('resize', ajustarAlturaBarra);
+window.addEventListener('orientationchange', () => setTimeout(ajustarAlturaBarra, 300));
+document.getElementById('mobileSidebarToggle')?.addEventListener('click', ajustarAlturaBarra);
+
 (function esperarPanel() {
-  if (A()?.rol && document.querySelector('.sidebar .main-menu')) { armarPanel(); return; }
+  if (A()?.rol && document.querySelector('.sidebar .main-menu')) { armarPanel(); ajustarAlturaBarra(); return; }
   setTimeout(esperarPanel, 200);
 })();
 window.addEventListener('hashchange', marcarActivo);
