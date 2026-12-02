@@ -22,7 +22,7 @@ async function vistaResumen(main) {
   main.innerHTML = `
     <section class="g-seccion">
       <div class="g-cabecera">
-        <div><h1>Resumen</h1><p>El dinero que entra, lo que falta por cobrar y cómo van los interesados.</p></div>
+        <div><h1>Resumen financiero</h1><p>El dinero que entra, lo que falta por cobrar y cómo van los interesados.</p></div>
         <div class="g-herramientas">
           <div class="g-segmentado" role="group" aria-label="Periodo">
             ${[['mes', 'Este mes'], ['trimestre', '3 meses'], ['anio', 'Este año'], ['otro', 'Fechas']].map(([v, t]) =>

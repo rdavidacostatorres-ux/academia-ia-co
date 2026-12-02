@@ -134,7 +134,7 @@ async function vistaInformes(main) {
   const tk = j.tickets;
   main.innerHTML = `
     <section class="g-seccion">
-      <div class="g-cabecera"><div><h1>Informes</h1><p>Conversión de interesados, rendimiento del equipo, cotizaciones, servicio al cliente y asistencia.</p></div>
+      <div class="g-cabecera"><div><h1>Informes comerciales</h1><p>Conversión de interesados, rendimiento del equipo comercial, cotizaciones, campañas y servicio al cliente. La asistencia y el rendimiento académico están en el área educativa.</p></div>
         <div class="g-herramientas">${controlRango('informes')}<button type="button" class="g-boton g-boton-claro" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button></div></div>
       <div class="g-titular">
         <div><span>Tasa de conversión</span><strong class="g-cifra g-cifra-grande">${pct(j.embudo.matriculado || 0, total)}%</strong><small>${j.embudo.matriculado || 0} matriculados de ${total} interesados</small></div>
@@ -148,12 +148,8 @@ async function vistaInformes(main) {
         <div class="g-panel"><div class="g-panel-cab"><h2>Rendimiento del equipo</h2></div>
           ${j.por_responsable.length ? `<table class="g-tabla"><thead><tr><th>Responsable</th><th class="num">Casos</th><th class="num">Matrículas</th><th class="num">Tareas hechas</th><th class="num">Vencidas</th></tr></thead><tbody>${j.por_responsable.map(x => `<tr><td>${esc(x.responsable)}</td><td class="num">${x.total}</td><td class="num">${x.matriculados} <span class="g-sub" style="display:inline">${pct(x.matriculados, x.total)}%</span></td><td class="num">${x.tareas_hechas}</td><td class="num ${x.tareas_vencidas ? 'g-vence' : ''}">${x.tareas_vencidas}</td></tr>`).join('')}</tbody></table>` : vacio('fa-users', 'Sin datos del equipo.')}</div>
       </div>
-      <div class="g-dos" style="margin-top:16px">
-        <div class="g-panel"><div class="g-panel-cab"><h2>Campañas</h2></div>
+      <div class="g-panel" style="margin-top:16px"><div class="g-panel-cab"><h2>Campañas</h2></div>
           ${j.por_campana.length ? `<table class="g-tabla"><thead><tr><th>Campaña</th><th class="num">Interesados</th><th class="num">Matrículas</th><th class="num">Costo por matrícula</th></tr></thead><tbody>${j.por_campana.map(x => `<tr><td>${esc(x.campana)}</td><td class="num">${x.total}</td><td class="num">${x.matriculados}</td><td class="num">${x.presupuesto && x.matriculados ? cop(Math.round(x.presupuesto / x.matriculados)) : '—'}</td></tr>`).join('')}</tbody></table>` : vacio('fa-bullhorn', 'Crea campañas y asígnalas a los contactos.')}</div>
-        <div class="g-panel"><div class="g-panel-cab"><h2>Asistencia por curso</h2><p>Clases del aula</p></div>
-          ${j.asistencia.length ? `<div class="g-barras">${j.asistencia.map(x => `<div class="g-barra"><span>${esc(x.curso)}</span><span class="num">${numero(x.pct)}%</span><div class="g-pista"><b style="width:${x.pct}%"></b></div></div>`).join('')}</div>` : vacio('fa-user-check', 'Sin asistencias registradas en el aula para este periodo.')}</div>
-      </div>
     </section>`;
   enlazarRango(main, 'informes', vistaInformes);
   $('[data-excel]', main).addEventListener('click', () => exportarExcel(`Informes AcademIA ${r.desde} a ${r.hasta}.xlsx`, [
@@ -163,7 +159,6 @@ async function vistaInformes(main) {
     { nombre: 'Por origen', filas: [['Origen', 'Interesados', 'Matriculados', 'Conversión %']].concat(j.por_origen.map(x => [ORIGENES.find(o => o[0] === x.origen)?.[1] || x.origen, x.total, x.matriculados, pct(x.matriculados, x.total)])) },
     { nombre: 'Equipo', filas: [['Responsable', 'Casos', 'Matrículas', 'Tareas hechas', 'Tareas vencidas']].concat(j.por_responsable.map(x => [x.responsable, x.total, x.matriculados, x.tareas_hechas, x.tareas_vencidas])) },
     { nombre: 'Campañas', pesos: [1], filas: [['Campaña', 'Presupuesto', 'Interesados', 'Matrículas']].concat(j.por_campana.map(x => [x.campana, x.presupuesto, x.total, x.matriculados])) },
-    { nombre: 'Asistencia', filas: [['Curso', 'Registros', 'Asistencia %']].concat(j.asistencia.map(x => [x.curso, x.registros, x.pct])) },
   ]).then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
 }
 
@@ -227,7 +222,7 @@ async function vistaMiSoporte(main) {
 export { vistaInventario, vistaCompras, vistaInformes, vistaMiCuenta, vistaMiHorario, vistaMiSoporte };
 
 /* ================================================================ REPORTES Y DRIVE */
-const DRIVE_REPORTES = 'https://drive.google.com/drive/folders/1BiAcGhHzNYWQZ1-6_gzJQykSCEXat4MF';
+const DRIVE_REP_AREA = { educativa: 'https://drive.google.com/drive/folders/1W68hMj4QeWpVzmJXvSwGsHn5iwlLxaM2', financiera: 'https://drive.google.com/drive/folders/1zGm3wzlaYThlw-dYxP-4nK2dlHoxnlpa' };
 const DRIVE_FACTURAS = 'https://drive.google.com/drive/folders/1UKjz2e2tMF68YxqPPfzq825kXUe7l-bx';
 const MET_X = { transferencia: 'Transferencia', efectivo: 'Efectivo', tarjeta: 'Tarjeta', pse: 'PSE', convenio: 'Convenio', debito: 'Débito automático', otro: 'Otro' };
 const GRAVEDAD = { alta: ['Alta', 'g-chip-alta'], media: ['Media', 'g-chip-emitida'], baja: ['Baja', 'g-chip-borrador'] };
@@ -243,12 +238,21 @@ const filasDocentes = d => [['Docente', 'Cursos', 'Estudiantes', 'Horas dictadas
 const filasAudCursos = l => [['Gravedad', 'Curso', 'Hallazgo', 'Cantidad', 'Qué hacer']].concat((l || []).map(x => [GRAVEDAD[x.gravedad][0], x.curso, x.hallazgo, x.cantidad, x.detalle]));
 const filasAudFacturas = l => [['Gravedad', 'Factura', 'Fecha', 'Cliente', 'Hallazgo', 'Detalle']].concat((l || []).map(x => [GRAVEDAD[x.gravedad][0], x.factura || '', x.fecha || '', x.cliente || '', x.hallazgo, x.detalle]));
 
-async function excelCompleto(desde, hasta) {
+/* Hojas del reporte completo, separadas por área: educativa o financiera */
+const HOJAS_EDU = ['Resumen educativo', 'Estudiantes', 'Docentes', 'Auditoría cursos', 'Matrículas'];
+async function excelCompleto(desde, hasta, area = 'financiera') {
   const { data: d, error } = await supabase.rpc('datos_reporte_admin', { p_desde: desde, p_hasta: hasta });
   if (error) throw error;
   const k = d.kpis;
-  await exportarExcel(`Reporte AcademIA ${desde} a ${hasta}.xlsx`, [
-    { nombre: 'Resumen', pesos: [1], anchos: [40, 18], filas: [['Indicador', 'Valor'],
+  const est = d.estudiantes_rendimiento || [], doc = d.docentes_rendimiento || [];
+  const conAsis = est.filter(x => x.asistencia_pct != null);
+  const hojas = [
+    { nombre: 'Resumen educativo', anchos: [44, 18], filas: [['Indicador', 'Valor'], ['Periodo', `${fecha(desde)} a ${fecha(hasta)}`],
+      ['Matrículas del periodo', k.matriculas], ['Estudiantes (total)', k.estudiantes], ['Docentes (total)', k.docentes],
+      ['Asistencia promedio %', conAsis.length ? Math.round(conAsis.reduce((s, x) => s + Number(x.asistencia_pct), 0) / conAsis.length * 10) / 10 : ''],
+      ['Estudiantes con alertas', est.filter(x => x.alerta).length], ['Docentes con alertas', doc.filter(x => x.alerta).length],
+      ['Hallazgos de gravedad alta en cursos', (d.auditoria_cursos || []).filter(x => x.gravedad === 'alta').length]] },
+    { nombre: 'Resumen financiero', pesos: [1], anchos: [40, 18], filas: [['Indicador', 'Valor'],
       ['Periodo', `${fecha(desde)} a ${fecha(hasta)}`], ['Ingresos del periodo', k.ingresos], ['Número de pagos', k.pagos], ['Gastos del periodo', k.egresos],
       ['Resultado (ingresos − gastos)', k.ingresos - k.egresos], ['Cartera vencida (hoy)', k.cartera_vencida], ['Cartera por vencer (hoy)', k.cartera_por_vencer],
       ['Facturas por cobrar (hoy)', k.facturas_por_cobrar], ['Interesados nuevos', k.interesados_nuevos], ['Matrículas del periodo', k.matriculas],
@@ -276,94 +280,155 @@ async function excelCompleto(desde, hasta) {
       .concat(d.nomina.map(n => [n.periodo, n.persona, n.cargo, n.tipo === 'laboral' ? 'Nómina' : 'Honorarios', n.base, n.devengado, n.deducciones, n.neto, n.costo_total, n.estado])) },
     { nombre: 'CRM', filas: [['Origen', 'Interesados', 'Matriculados', 'Conversión %']].concat(d.crm_origen.map(o => [ORIGENES.find(x => x[0] === o.origen)?.[1] || o.origen, o.total, o.matriculados, pct(o.matriculados, o.total)])) },
     { nombre: 'Matrículas', filas: [['Curso', 'Matrículas del periodo']].concat(d.matriculas.map(m => [m.curso, m.matriculas])) },
-  ]);
+  ];
+  const edu = area === 'educativa';
+  await exportarExcel(`Reporte ${edu ? 'educativo' : 'financiero'} AcademIA ${desde} a ${hasta}.xlsx`, hojas.filter(h => HOJAS_EDU.includes(h.nombre) === edu));
 }
-async function vistaReportes(main) {
-  const r = rangoFechas('reportes', 'mes');
+async function vistaReportes(main) { return reportesArea(main, 'financiera'); }
+async function vistaReportesEducativos(main) { return reportesArea(main, 'educativa'); }
+async function reportesArea(main, area) {
+  const edu = area === 'educativa', clave = edu ? 'reportes-edu' : 'reportes', recargar = () => reportesArea(main, area);
+  const r = rangoFechas(clave, 'mes');
   const [{ data: reps, error }, { data: facs }] = await Promise.all([
-    supabase.from('reportes_drive').select('*').order('creado_en', { ascending: false }).limit(60),
-    supabase.from('facturas').select('id, numero, cliente_nombre, estado, pdf_drive_url, pdf_estado, pdf_generado_en').neq('estado', 'borrador').order('consecutivo', { ascending: false }).limit(60)]);
+    supabase.from('reportes_drive').select('*').in('area', edu ? ['educativa'] : ['financiera', 'completa']).order('creado_en', { ascending: false }).limit(60),
+    edu ? Promise.resolve({ data: [] }) : supabase.from('facturas').select('id, numero, cliente_nombre, estado, pdf_drive_url, pdf_estado, pdf_generado_en').neq('estado', 'borrador').order('consecutivo', { ascending: false }).limit(60)]);
   if (error) throw error;
   const sinPdf = (facs || []).filter(f => f.pdf_estado !== f.estado).length;
   const TIPO = { semanal: 'Semanal', mensual: 'Mensual', solicitado: 'Solicitado' };
+  const contenido = edu ? 'matrículas, asistencia y rendimiento de estudiantes, rendimiento de docentes y auditoría de cursos'
+    : 'ventas, gastos, IVA, cartera, facturas, nómina, CRM y auditoría de facturas';
   main.innerHTML = `
     <section class="g-seccion">
       <div class="g-cabecera">
-        <div><h1>Reportes y Drive</h1><p>Descarga el reporte completo en Excel (ventas, gastos, IVA, cartera, facturas, nómina, asistencia y rendimiento de estudiantes, rendimiento de docentes, auditorías, CRM y matrículas) o pídelo en Drive. Cada lunes se guarda solo el informe de la semana anterior. Los reportes y los PDF de facturas se guardan en la carpeta privada <b>Gestión AcademIA Colombia</b> de contacto@academia-ia.cl.</p></div>
-        <div class="g-herramientas">${controlRango('reportes')}
+        <div><h1>Reportes ${edu ? 'educativos' : 'financieros'}</h1><p>Descarga el reporte ${edu ? 'educativo' : 'financiero'} en Excel (${contenido}) o pídelo en Drive. Cada lunes se guarda solo el de la semana anterior, y el día 1 el del mes anterior. Se guardan en la carpeta privada <b>Gestión AcademIA Colombia</b> de contacto@academia-ia.cl, sin datos ${edu ? 'financieros' : 'de rendimiento académico'}.</p></div>
+        <div class="g-herramientas">${controlRango(clave)}
           <button type="button" class="g-boton g-boton-claro" data-drive><i class="fab fa-google-drive" aria-hidden="true"></i> Guardar en Drive</button>
           <button type="button" class="g-boton" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Descargar Excel</button></div>
       </div>
-      <div class="g-titular" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-        <div><span>Reportes en Drive</span><strong class="g-cifra num">${(reps || []).filter(x => x.estado === 'listo').length}</strong><small><a href="${DRIVE_REPORTES}" target="_blank" rel="noopener">Abrir carpeta Reportes</a></small></div>
+      <div class="g-titular" style="grid-template-columns:repeat(${edu ? 2 : 3},minmax(0,1fr))">
+        <div><span>Reportes en Drive</span><strong class="g-cifra num">${(reps || []).filter(x => x.estado === 'listo').length}</strong><small><a href="${DRIVE_REP_AREA[area]}" target="_blank" rel="noopener">Abrir carpeta ${edu ? 'Reportes › Educativa' : 'Reportes › Financiera'}</a></small></div>
         <div><span>En cola para Drive</span><strong class="g-cifra num">${(reps || []).filter(x => x.estado === 'pendiente').length}</strong><small>Se guardan en la siguiente ejecución automática</small></div>
-        <div><span>Facturas con PDF en Drive</span><strong class="g-cifra num">${(facs || []).length - sinPdf} de ${(facs || []).length}</strong><small><a href="${DRIVE_FACTURAS}" target="_blank" rel="noopener">Abrir carpeta Facturas</a></small></div>
+        ${edu ? '' : `<div><span>Facturas con PDF en Drive</span><strong class="g-cifra num">${(facs || []).length - sinPdf} de ${(facs || []).length}</strong><small><a href="${DRIVE_FACTURAS}" target="_blank" rel="noopener">Abrir carpeta Facturas</a></small></div>`}
       </div>
-      <div class="g-dos">
+      <div class="${edu ? '' : 'g-dos'}">
         <div class="g-panel"><div class="g-panel-cab"><h2>Reportes</h2><p>Semanal cada lunes (semana anterior) · mensual el día 1</p></div>
           ${(reps || []).length ? `<table class="g-tabla"><thead><tr><th>Tipo</th><th>Periodo</th><th>Estado</th><th></th></tr></thead><tbody>${reps.map(x => `<tr>
-            <td>${esc(TIPO[x.tipo])}</td><td class="num">${esc(fechaCorta(x.desde))} – ${esc(fecha(x.hasta))}</td>
+            <td>${esc(TIPO[x.tipo])}${x.area === 'completa' ? '<span class="g-sub">Completo (antes de separar las áreas)</span>' : ''}</td><td class="num">${esc(fechaCorta(x.desde))} – ${esc(fecha(x.hasta))}</td>
             <td>${x.estado === 'listo' ? chip('En Drive', 'g-chip-pagada') : x.estado === 'error' ? `${chip('Error', 'g-chip-anulada')}<span class="g-sub">${esc(x.detalle || '')}</span>` : chip('En cola', 'g-chip-emitida')}</td>
             <td class="g-acciones-fila">${x.url ? `<a class="g-boton g-boton-claro g-boton-chico" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir</a>` : x.estado !== 'listo' ? `<button type="button" class="g-boton g-boton-claro g-boton-chico g-icono" data-quitar="${x.id}" aria-label="Quitar de la cola"><i class="fas fa-times"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>`
             : vacio('fa-file-excel', 'Aún no hay reportes en Drive. Pide uno con “Guardar en Drive”.')}</div>
-        <div class="g-panel"><div class="g-panel-cab"><h2>Facturas en PDF</h2><p>Se guardan al emitirlas y se actualizan al pagarlas o anularlas</p></div>
+        ${edu ? '' : `<div class="g-panel"><div class="g-panel-cab"><h2>Facturas en PDF</h2><p>Se guardan al emitirlas y se actualizan al pagarlas o anularlas</p></div>
           ${(facs || []).length ? `<table class="g-tabla"><tbody>${facs.map(f => `<tr><td><strong>${esc(f.numero)}</strong><span class="g-sub">${esc(f.cliente_nombre)}</span></td>
             <td>${f.pdf_estado === f.estado && f.pdf_drive_url ? `<a href="${esc(f.pdf_drive_url)}" target="_blank" rel="noopener"><i class="fab fa-google-drive" aria-hidden="true"></i> Ver PDF</a>` : chip(f.pdf_drive_url ? 'Actualizando' : 'En cola', 'g-chip-emitida')}</td></tr>`).join('')}</tbody></table>`
-            : vacio('fa-file-pdf', 'Cuando emitas facturas aparecerán aquí con su PDF en Drive. Desde cada factura también puedes descargar el PDF al instante.')}</div>
+            : vacio('fa-file-pdf', 'Cuando emitas facturas aparecerán aquí con su PDF en Drive. Desde cada factura también puedes descargar el PDF al instante.')}</div>`}
       </div>
     </section>`;
-  enlazarRango(main, 'reportes', vistaReportes);
+  enlazarRango(main, clave, recargar);
   $('[data-excel]', main).addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true; b.innerHTML = '<span class="g-giro" aria-hidden="true"></span> Generando…';
-    try { await excelCompleto(r.desde, r.hasta); toast('Excel descargado'); } catch (e) { toast(mensajeError(e), true); }
+    try { await excelCompleto(r.desde, r.hasta, area); toast('Excel descargado'); } catch (e) { toast(mensajeError(e), true); }
     finally { b.disabled = false; b.innerHTML = '<i class="fas fa-file-excel" aria-hidden="true"></i> Descargar Excel'; }
   });
   $('[data-drive]', main).addEventListener('click', async () => {
-    const { error: e } = await supabase.from('reportes_drive').insert({ tipo: 'solicitado', desde: r.desde, hasta: r.hasta });
+    const { error: e } = await supabase.from('reportes_drive').insert({ tipo: 'solicitado', area, desde: r.desde, hasta: r.hasta,
+      titulo: `Reporte ${edu ? 'educativo' : 'financiero'} ${fechaCorta(r.desde)} – ${fecha(r.hasta)}` });
     if (e) return toast(mensajeError(e), true);
-    toast('Reporte en cola para Drive'); vistaReportes(main);
+    toast('Reporte en cola para Drive'); recargar();
   });
   $$('[data-quitar]', main).forEach(b => b.addEventListener('click', async () => {
     const { error: e } = await supabase.from('reportes_drive').delete().eq('id', b.dataset.quitar);
     if (e) return toast(mensajeError(e), true);
-    vistaReportes(main);
+    recargar();
   }));
 }
 /* ================================================================ AUDITORÍAS */
-async function vistaAuditorias(main) {
-  const r = rangoFechas('auditorias', 'mes');
+async function vistaAuditoriaCursos(main) { return auditoria(main, 'cursos'); }
+async function vistaAuditoriaFacturas(main) { return auditoria(main, 'facturas'); }
+async function auditoria(main, tipo) {
+  const cursosT = tipo === 'cursos', clave = cursosT ? 'aud-cursos' : 'aud-facturas', recargar = () => auditoria(main, tipo);
+  const r = rangoFechas(clave, 'mes');
   const { data, error } = await supabase.rpc('auditoria_admin', { p_desde: r.desde, p_hasta: r.hasta });
   if (error) throw error;
-  const cursos = data?.cursos || [], facturas = data?.facturas || [];
-  const cuenta = (l, g) => l.filter(x => x.gravedad === g).length;
+  const l = (cursosT ? data?.cursos : data?.facturas) || [];
+  const cuenta = g => l.filter(x => x.gravedad === g).length;
   const fila = x => `<td>${chip(GRAVEDAD[x.gravedad][0], GRAVEDAD[x.gravedad][1])}</td>`;
   main.innerHTML = `
     <section class="g-seccion">
       <div class="g-cabecera">
-        <div><h1>Auditorías</h1><p>Revisión automática de los cursos (estado actual) y de las facturas del periodo. También llega cada lunes en el informe semanal de Drive.</p></div>
-        <div class="g-herramientas">${controlRango('auditorias')}
+        <div><h1>Auditoría de ${tipo}</h1><p>${cursosT ? 'Revisión automática del estado actual de los cursos: docentes, contenido, evaluaciones, seguimiento y certificados. También llega cada lunes en el informe educativo de Drive.'
+          : 'Revisión automática de las facturas del periodo: numeración, totales, IVA, pagos, vencimientos, duplicados e ingresos sin factura. También llega cada lunes en el informe financiero de Drive.'}</p></div>
+        <div class="g-herramientas">${cursosT ? '' : controlRango(clave)}
           <button type="button" class="g-boton" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Descargar Excel</button></div>
       </div>
-      <div class="g-titular" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-        <div><span>Cursos · alta</span><strong class="g-cifra num">${cuenta(cursos, 'alta')}</strong><small>${cursos.length} hallazgos en total</small></div>
-        <div><span>Cursos · media y baja</span><strong class="g-cifra num">${cuenta(cursos, 'media') + cuenta(cursos, 'baja')}</strong><small>Mejoras recomendadas</small></div>
-        <div><span>Facturas · alta</span><strong class="g-cifra num">${cuenta(facturas, 'alta')}</strong><small>${facturas.length} hallazgos en total</small></div>
-        <div><span>Facturas · media y baja</span><strong class="g-cifra num">${cuenta(facturas, 'media') + cuenta(facturas, 'baja')}</strong><small>${esc(fechaCorta(r.desde))} – ${esc(fecha(r.hasta))}</small></div>
+      <div class="g-titular" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div><span>Gravedad alta</span><strong class="g-cifra num">${cuenta('alta')}</strong><small>Atender primero</small></div>
+        <div><span>Gravedad media</span><strong class="g-cifra num">${cuenta('media')}</strong><small>Mejoras recomendadas</small></div>
+        <div><span>Gravedad baja</span><strong class="g-cifra num">${cuenta('baja')}</strong><small>${cursosT ? `${l.length} hallazgos en total` : `${esc(fechaCorta(r.desde))} – ${esc(fecha(r.hasta))}`}</small></div>
       </div>
-      <div class="g-panel"><div class="g-panel-cab"><h2>Cursos</h2><p>Docentes, contenido, evaluaciones, seguimiento y certificados</p></div>
-        ${cursos.length ? `<div class="g-tabla-envoltura"><table class="g-tabla"><thead><tr><th>Gravedad</th><th>Curso</th><th>Hallazgo</th><th class="num">Cantidad</th><th>Qué hacer</th></tr></thead>
-          <tbody>${cursos.map(x => `<tr>${fila(x)}<td><strong>${esc(x.curso)}</strong></td><td>${esc(x.hallazgo)}</td><td class="num">${esc(x.cantidad)}</td><td class="g-sub">${esc(x.detalle)}</td></tr>`).join('')}</tbody></table></div>`
-          : vacio('fa-circle-check', 'Los cursos no tienen hallazgos.')}</div>
-      <div class="g-panel"><div class="g-panel-cab"><h2>Facturas</h2><p>Numeración, totales, IVA, pagos, vencimientos, duplicados e ingresos sin factura</p></div>
-        ${facturas.length ? `<div class="g-tabla-envoltura"><table class="g-tabla"><thead><tr><th>Gravedad</th><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Hallazgo</th><th>Detalle</th></tr></thead>
-          <tbody>${facturas.map(x => `<tr>${fila(x)}<td><strong>${esc(x.factura || '—')}</strong></td><td class="num">${x.fecha ? esc(fechaCorta(x.fecha)) : ''}</td>
-            <td>${esc(x.cliente || '')}</td><td>${esc(x.hallazgo)}</td><td class="g-sub">${esc(x.detalle || '')}</td></tr>`).join('')}</tbody></table></div>`
-          : vacio('fa-circle-check', 'Las facturas del periodo no tienen hallazgos.')}</div>
+      <div class="g-panel">
+        ${l.length ? `<div class="g-tabla-envoltura"><table class="g-tabla">${cursosT
+          ? `<thead><tr><th>Gravedad</th><th>Curso</th><th>Hallazgo</th><th class="num">Cantidad</th><th>Qué hacer</th></tr></thead>
+            <tbody>${l.map(x => `<tr>${fila(x)}<td><strong>${esc(x.curso)}</strong></td><td>${esc(x.hallazgo)}</td><td class="num">${esc(x.cantidad)}</td><td class="g-sub">${esc(x.detalle)}</td></tr>`).join('')}</tbody>`
+          : `<thead><tr><th>Gravedad</th><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Hallazgo</th><th>Detalle</th></tr></thead>
+            <tbody>${l.map(x => `<tr>${fila(x)}<td><strong>${esc(x.factura || '—')}</strong></td><td class="num">${x.fecha ? esc(fechaCorta(x.fecha)) : ''}</td>
+              <td>${esc(x.cliente || '')}</td><td>${esc(x.hallazgo)}</td><td class="g-sub">${esc(x.detalle || '')}</td></tr>`).join('')}</tbody>`}</table></div>`
+          : vacio('fa-circle-check', cursosT ? 'Los cursos no tienen hallazgos.' : 'Las facturas del periodo no tienen hallazgos.')}</div>
     </section>`;
-  enlazarRango(main, 'auditorias', vistaAuditorias);
-  $('[data-excel]', main).addEventListener('click', () => exportarExcel(`Auditoría AcademIA ${r.desde} a ${r.hasta}.xlsx`, [
-    { nombre: 'Auditoría cursos', filas: filasAudCursos(cursos) },
-    { nombre: 'Auditoría facturas', fechas: [2], filas: filasAudFacturas(facturas) }]));
+  if (!cursosT) enlazarRango(main, clave, recargar);
+  $('[data-excel]', main).addEventListener('click', () => exportarExcel(`Auditoría de ${tipo} AcademIA ${cursosT ? hoy() : `${r.desde} a ${r.hasta}`}.xlsx`, [
+    cursosT ? { nombre: 'Auditoría cursos', filas: filasAudCursos(l) } : { nombre: 'Auditoría facturas', fechas: [2], filas: filasAudFacturas(l) }])
+    .then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
 }
 
-export { vistaReportes, excelCompleto, vistaAuditorias };
+/* ================================================================ PANEL EDUCATIVO */
+const promedio = l => l.length ? Math.round(l.reduce((s, n) => s + Number(n), 0) / l.length * 10) / 10 : null;
+async function vistaPanelEducativo(main) {
+  const r = rangoFechas('panel-edu', 'mes');
+  const { data: d, error } = await supabase.rpc('panel_educativo_admin', { p_desde: r.desde, p_hasta: r.hasta });
+  if (error) throw error;
+  const est = d.estudiantes || [], doc = d.docentes || [], aud = d.auditoria_cursos || [];
+  const asis = promedio(est.filter(x => x.asistencia_pct != null).map(x => x.asistencia_pct));
+  const conAlerta = est.filter(x => x.alerta);
+  const docPend = doc.filter(x => (x.entregas_por_calificar || 0) + (x.evaluaciones_por_corregir || 0) > 0);
+  const porCurso = Object.values(est.reduce((m, x) => {
+    const c = (m[x.curso] ||= { curso: x.curso, n: 0, asis: [], avance: [] });
+    c.n++; if (x.asistencia_pct != null) c.asis.push(x.asistencia_pct); if (x.avance_pct != null) c.avance.push(x.avance_pct);
+    return m; }, {})).map(c => ({ ...c, asis: promedio(c.asis), avance: promedio(c.avance) })).sort((a, b) => a.curso.localeCompare(b.curso, 'es'));
+  const pctTxt = v => v == null ? '—' : `${numero(v)}%`;
+  main.innerHTML = `
+    <section class="g-seccion">
+      <div class="g-cabecera">
+        <div><h1>Panel educativo</h1><p>Asistencia, avance y rendimiento de estudiantes y docentes. Sin datos financieros.</p></div>
+        <div class="g-herramientas">${controlRango('panel-edu')}
+          <button type="button" class="g-boton g-boton-claro" data-excel><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</button></div>
+      </div>
+      <div class="g-titular">
+        <div><span>Asistencia promedio</span>${asis == null ? '<strong class="g-cifra">Sin clases registradas</strong>' : `<strong class="g-cifra g-cifra-grande">${pctTxt(asis)}</strong>`}<small>${est.length} ${est.length === 1 ? 'estudiante inscrito' : 'estudiantes inscritos'} · ${d.matriculas} ${d.matriculas === 1 ? 'matrícula' : 'matrículas'} en el periodo</small></div>
+        <div><span>Estudiantes con alertas</span><strong class="g-cifra">${conAlerta.length}</strong><small>Inasistencia, sin ingresar o actividades pendientes</small></div>
+        <div><span>Docentes con pendientes</span><strong class="g-cifra">${docPend.length} de ${doc.length}</strong><small>Entregas o evaluaciones por calificar</small></div>
+        <div><span>Hallazgos altos en cursos</span><strong class="g-cifra">${aud.filter(x => x.gravedad === 'alta').length}</strong><a href="#auditoria-cursos">Ver auditoría de cursos</a></div>
+      </div>
+      <div class="g-dos">
+        <div class="g-panel"><div class="g-panel-cab"><h2>Asistencia por curso</h2><p>Promedio de los estudiantes del curso</p></div>
+          ${porCurso.length ? `<div class="g-barras">${porCurso.map(c => `<div class="g-barra"><span>${esc(c.curso)} <span class="g-sub" style="display:inline">· ${c.n} est. · avance ${pctTxt(c.avance)}</span></span><span class="num">${pctTxt(c.asis)}</span>${c.asis == null ? '' : `<div class="g-pista"><b style="width:${c.asis}%"></b></div>`}</div>`).join('')}</div>`
+            : vacio('fa-user-check', 'Aún no hay estudiantes inscritos en cursos.')}</div>
+        <div class="g-panel"><div class="g-panel-cab"><h2>Estudiantes que necesitan atención</h2><p>${conAlerta.length > 12 ? `Los 12 primeros de ${conAlerta.length} · todos en el Excel` : 'Según asistencia, ingresos y entregas'}</p></div>
+          ${conAlerta.length ? `<div class="g-tabla-envoltura"><table class="g-tabla"><thead><tr><th>Estudiante y alerta</th><th class="num">Asistencia</th><th class="num">Avance</th></tr></thead><tbody>${conAlerta.slice(0, 12).map(x => `<tr>
+            <td><strong>${esc(x.estudiante)}</strong><span class="g-sub">${esc(x.curso)}</span><span class="g-alerta-edu"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> ${esc(x.alerta)}</span></td><td class="num">${pctTxt(x.asistencia_pct)}</td><td class="num">${pctTxt(x.avance_pct)}</td></tr>`).join('')}</tbody></table></div>`
+            : vacio('fa-circle-check', 'Ningún estudiante tiene alertas en este periodo.')}</div>
+      </div>
+      <div class="g-panel" style="margin-top:16px"><div class="g-panel-cab"><h2>Rendimiento de docentes</h2><p>Horas, asistencia de sus estudiantes y tiempos de calificación</p></div>
+        ${doc.length ? `<div class="g-tabla-envoltura"><table class="g-tabla"><thead><tr><th>Docente</th><th class="num">Estudiantes</th><th class="num">Horas dictadas</th><th class="num">Asistencia</th><th class="num">Días para calificar</th><th class="num">Por calificar</th><th>Alerta</th></tr></thead><tbody>${doc.map(x => `<tr>
+          <td><strong>${esc(x.docente)}</strong><span class="g-sub">${esc(x.cursos || '')}</span></td><td class="num">${x.estudiantes}</td><td class="num">${numero(x.horas_dictadas)}</td>
+          <td class="num">${pctTxt(x.asistencia_pct)}</td><td class="num">${x.dias_para_calificar == null ? '—' : numero(x.dias_para_calificar)}</td>
+          <td class="num ${(x.entregas_por_calificar || 0) + (x.evaluaciones_por_corregir || 0) ? 'g-vence' : ''}">${(x.entregas_por_calificar || 0) + (x.evaluaciones_por_corregir || 0)}</td><td class="g-sub">${esc(x.alerta || '')}</td></tr>`).join('')}</tbody></table></div>`
+          : vacio('fa-chalkboard-teacher', 'Aún no hay docentes asignados a cursos.')}</div>
+    </section>`;
+  enlazarRango(main, 'panel-edu', vistaPanelEducativo);
+  $('[data-excel]', main).addEventListener('click', () => exportarExcel(`Rendimiento AcademIA ${r.desde} a ${r.hasta}.xlsx`, [
+    { nombre: 'Estudiantes', filas: filasEstudiantes({ estudiantes_rendimiento: est }) },
+    { nombre: 'Docentes', filas: filasDocentes({ docentes_rendimiento: doc }) },
+    { nombre: 'Auditoría cursos', filas: filasAudCursos(aud) }]).then(() => toast('Excel descargado'), e => toast(mensajeError(e), true)));
+}
+
+export { vistaReportes, vistaReportesEducativos, excelCompleto, vistaAuditoriaCursos, vistaAuditoriaFacturas, vistaPanelEducativo };
