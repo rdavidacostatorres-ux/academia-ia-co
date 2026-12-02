@@ -14,27 +14,27 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* ---------- datos del catálogo 2026 ---------- */
 const L=(n,t,h,c)=>({n,t,h,c});
 const AREAS=[
-{id:'sal',name:'Salud y emergencias',shape:'salud',color:'#F0574A',ally:true,
+{id:'sal',name:'Salud y emergencias',shape:'salud',color:'#F0574A',t:'#a92b32',ally:true,
  lead:'Aprender para saber actuar. Treinta y tres cursos, programas y diplomados, desde los primeros auxilios hasta la especialización clínica.',
  levels:[
  L('Nivel 1','Básico y humanización','',[['SAL-01','Primeros auxilios básicos'],['SAL-02','Primeros auxilios psicológicos'],['SAL-03','Soporte Vital Básico (SVB/BLS) y uso del DEA'],['SAL-04','Humanización de los servicios de salud'],['SAL-05','Seguridad del paciente'],['SAL-06','Gestión del duelo']]),
  L('Nivel 2','Atención integral y habilitación','',[['SAL-07','Atención integral a víctimas de violencia sexual y de género'],['SAL-08','Atención integral a víctimas de ataques con agentes químicos'],['SAL-09','Atención integral a víctimas del conflicto armado'],['SAL-10','Cuidado integral al adulto mayor'],['SAL-11','Salud mental y manejo de sustancias psicoactivas'],['SAL-12','Manejo del dolor y cuidados paliativos'],['SAL-13','Correcto llenado del certificado de defunción']]),
  L('Nivel 3','Competencias clínicas y emergencias','',[['SAL-14','Primeros auxilios avanzados'],['SAL-15','Triage'],['SAL-16','Manejo de hemorragias obstétricas — Código Rojo'],['SAL-17','Conducción de vehículos de emergencia (COVEM)'],['SAL-18','Administración segura de medicamentos'],['SAL-19','Toma y transporte de muestras de laboratorio'],['SAL-20','Manejo de pruebas en punto de atención (POCT)'],['SAL-21','Citología cervicouterina'],['SAL-22','Curso de sutura'],['SAL-23','Electrocardiografía básica y avanzada']]),
  L('Nivel 4','Especialización','',[['SAL-24','Soporte Vital Cardiovascular Avanzado (SVCA/ACLS)'],['SAL-25','Soporte Vital en Trauma Prehospitalario (SVT)'],['SAL-26','AIEPI — Atención Integrada a las Enfermedades Prevalentes de la Infancia (clínico y comunitario)'],['SAL-27','Programa Ampliado de Inmunizaciones (PAI)'],['SAL-28','Estrategia IAMII — Instituciones Amigas de la Mujer y la Infancia Integral'],['SAL-29','Diplomado en Urgencias y Emergencias'],['SAL-30','Diplomado en UCI Adulto'],['SAL-31','Diplomado en UCI Pediátrico'],['SAL-32','Diplomado en UCI Neonatal'],['SAL-33','Diplomado en Trauma en Medios Prehospitalarios y Hospitalarios (A.P.H.)']])]},
-{id:'emp',name:'Empresas e instituciones',shape:'escudo',color:'#F59E3B',ally:true,
+{id:'emp',name:'Empresas e instituciones',shape:'escudo',color:'#F59E3B',t:'#b45309',ally:true,
  lead:'Preparados para responder. Catorce cursos para empresas e instituciones, del autocuidado a la preparación institucional, en jornadas, ciclos o procesos progresivos.',
  levels:[
  L('Nivel 1','Prevención y autocuidado','',[['EMP-01','Prevención de accidentes y cultura de seguridad'],['EMP-02','Identificación de situaciones de riesgo y actuación preventiva'],['EMP-03','Seguridad y autocuidado en el entorno laboral']]),
  L('Nivel 2','Bienestar y atención integral','',[['EMP-04','Salud mental en el entorno laboral'],['EMP-05','Manejo del estrés y situaciones de crisis'],['EMP-06','Comunicación y trabajo en equipo durante emergencias']]),
  L('Nivel 3','Respuesta a emergencias','',[['EMP-07','Atención inicial de emergencias y activación del sistema de respuesta'],['EMP-08','Atención de emergencias médicas en entornos laborales'],['EMP-09','Prevención y control de incendios'],['EMP-10','Manejo de extintores y técnicas básicas de extinción'],['EMP-11','Evacuación, organización y respuesta ante emergencias']]),
  L('Nivel 4','Preparación institucional','',[['EMP-12','Formación y entrenamiento de brigadas de emergencia'],['EMP-13','Simulacros y ejercicios de respuesta'],['EMP-14','Preparación para emergencias y continuidad de la respuesta institucional']])]},
-{id:'sol',name:'Energía solar fotovoltaica',shape:'sol',color:'#F5C542',
+{id:'sol',name:'Energía solar fotovoltaica',shape:'sol',color:'#F5C542',t:'#a16207',
  lead:'Energía solar en práctica. Siete cursos y 300 horas en tres niveles, desde la electricidad básica hasta el diseño de sistemas desde cero.',
  levels:[
  L('Nivel 1','Inicial','60 horas',[['SOL-01','Electricidad, normas eléctricas y equipos de protección personal','30 horas','Prerrequisito de todos los cursos de la ruta solar.'],['SOL-02','Instalación y mantenimiento de sistemas solares fotovoltaicos aislados','30 horas','Básico 1 en instalaciones solares fotovoltaicas.']]),
  L('Nivel 2','Intermedio','120 horas',[['SOL-03','Instalación y mantenimiento de sistemas solares fotovoltaicos híbridos','60 horas','Básico 2 en instalaciones solares fotovoltaicas.'],['SOL-04','Instalación y mantenimiento de sistemas solares fotovoltaicos a red','60 horas','Básico 3 en instalaciones solares fotovoltaicas.']]),
  L('Nivel 3','Avanzado','120 horas',[['SOL-05','Diseño de sistemas solares fotovoltaicos desde cero','40 horas','Avanzado 1. A. Sistemas aislados · B. Sistemas híbridos · C. Sistemas a red.'],['SOL-06','Emplazamiento de soportes para sistemas de energía solar fotovoltaica','40 horas','Avanzado 2. A. Diseño de estructuras de soporte · B. Evaluación de cubiertas para instalar sistemas solares.'],['SOL-07','Diseño e instalación de sistemas de bombeo solar','40 horas','Avanzado 3 en instalaciones solares fotovoltaicas.']])]},
-{id:'ac',name:'Ingeniería, energía e IA',shape:'ia',color:'#4CC3D9',virtual:true,
+{id:'ac',name:'Ingeniería, energía e IA',shape:'ia',color:'#4CC3D9',t:'#0e7490',virtual:true,
  lead:'Cursos virtuales en el aula de academia-ia.cl: inteligencia artificial, datos, diseño digital, energía y sostenibilidad, con casos de la industria.',
  levels:[
  L('Aula virtual','IA, datos y diseño digital','',[
@@ -65,7 +65,7 @@ const SH={
   g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,s*.16,0,7);g.fill();g.globalCompositeOperation='source-over';g.beginPath();g.arc(x,y,s*.06,0,7);g.fill()}
 };
 class Field{
- constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.n=o.n;this.place=o.place;this.p=[];this.m={x:-1e4,y:-1e4};this.shape=o.shape;this.accent=o.accent||'#F0574A';this.vis=true;this.t=0;
+ constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.n=o.n;this.place=o.place;this.p=[];this.m={x:-1e4,y:-1e4};this.shape=o.shape;this.accent=o.accent||'#a92b32';this.dot=o.dot||'rgba(236,239,243,.85)';this.lineCol=o.line||'rgba(240,87,74,.16)';this.vis=true;this.t=0;
   for(let i=0;i<this.n;i++)this.p.push({x:Math.random()*innerWidth,y:Math.random()*600,vx:0,vy:0,tx:0,ty:0,r:Math.random()<.18,z:.7+Math.random()*.9});
   this.resize();new ResizeObserver(()=>this.resize()).observe(cv);
   cv.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();this.m.x=e.clientX-b.left;this.m.y=e.clientY-b.top});
@@ -83,19 +83,19 @@ class Field{
   for(let i=0;i<p.length;i++){const q=p[i];let ax=(q.tx-q.x)*.04,ay=(q.ty-q.y)*.04;const dx=q.x-m.x,dy=q.y-m.y,dd=dx*dx+dy*dy;
    if(dd<12000){const f=(1-dd/12000)*2.6/Math.sqrt(dd+1);ax+=dx*f*3;ay+=dy*f*3}
    q.vx=(q.vx+ax)*.84;q.vy=(q.vy+ay)*.84;q.x+=q.vx+Math.sin(this.t*1.3+i)*.12;q.y+=q.vy+Math.cos(this.t*1.1+i*.7)*.12}
-  g.beginPath();g.strokeStyle='rgba(240,87,74,.16)';g.lineWidth=.6;
+  g.beginPath();g.strokeStyle=this.lineCol;g.lineWidth=.6;
   for(let i=0;i<p.length;i+=3){const a=p[i],b=p[(i+11)%p.length],dx=a.x-b.x,dy=a.y-b.y;if(dx*dx+dy*dy<900){g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}}g.stroke();
-  g.fillStyle='rgba(236,239,243,.85)';for(const q of p)if(!q.r)g.fillRect(q.x,q.y,1.5*q.z,1.5*q.z);
+  g.fillStyle=this.dot;for(const q of p)if(!q.r)g.fillRect(q.x,q.y,1.5*q.z,1.5*q.z);
   g.fillStyle=this.accent;for(const q of p)if(q.r)g.fillRect(q.x-.4,q.y-.4,2.2*q.z,2.2*q.z)}
 }
-const hero=new Field(document.getElementById('hc'),{n:innerWidth<700?900:1500,shape:'ia',place:(w,h)=>w<760?{x:w/2,y:Math.min(w*.38,200)+34,s:Math.min(w*.56,300)}:{x:w*.73,y:h*.5,s:Math.min(h*.62,w*.36,520)}});
+const hero=new Field(document.getElementById('hc'),{n:innerWidth<700?900:1500,shape:'ia',dot:'rgba(37,38,44,.72)',line:'rgba(169,43,50,.16)',accent:'#a92b32',place:(w,h)=>w<760?{x:w/2,y:Math.min(w*.38,200)+34,s:Math.min(w*.56,300)}:{x:w*.73,y:h*.5,s:Math.min(h*.62,w*.36,520)}});
 const stage=new Field(document.getElementById('ac'),{n:innerWidth<700?800:1300,shape:'salud',place:(w,h)=>({x:w/2,y:h/2,s:Math.min(w,h)*.74})});
 
 /* chips de la portada */
-const HS=[{s:'ia',l:'Inteligencia artificial',c:'#4CC3D9'},{s:'salud',l:'Salud y emergencias',c:'#F0574A'},{s:'escudo',l:'Empresas e instituciones',c:'#F59E3B'},{s:'sol',l:'Energía solar',c:'#F5C542'},{s:'engranaje',l:'Ingeniería y energía',c:'#9AA8B8'}];
+const HS=[{s:'ia',l:'Inteligencia artificial',c:'#0e7490'},{s:'salud',l:'Salud y emergencias',c:'#a92b32'},{s:'escudo',l:'Empresas e instituciones',c:'#c2410c'},{s:'sol',l:'Energía solar',c:'#ca8a04'},{s:'engranaje',l:'Ingeniería y energía',c:'#4e505a'}];
 const hc=document.getElementById('hchips'),hlab=document.getElementById('hlab');let hi=0,htimer;
 hc.innerHTML=HS.map((x,i)=>`<button class="chip" style="--c:${x.c}" aria-pressed="${i===0}" data-i="${i}"><i></i>${x.l}</button>`).join('');
-const hset=i=>{hi=i;hero.set(HS[i].s);hero.accent=HS[i].c==='#9AA8B8'?'#F0574A':HS[i].c;hc.querySelectorAll('.chip').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));hlab.textContent=HS[i].l};
+const hset=i=>{hi=i;hero.set(HS[i].s);hero.accent=HS[i].c==='#4e505a'?'#a92b32':HS[i].c;hc.querySelectorAll('.chip').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));hlab.textContent=HS[i].l};
 hc.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){clearInterval(htimer);hset(+b.dataset.i)}});
 hc.addEventListener('pointerover',e=>{const b=e.target.closest('.chip');if(b){clearInterval(htimer);hset(+b.dataset.i)}});
 if(!RM)htimer=setInterval(()=>hset((hi+1)%HS.length),3800);
@@ -103,7 +103,7 @@ document.fonts&&document.fonts.ready.then(()=>{hero.set(hero.shape,true);stage.s
 
 /* paneles de áreas */
 const pn=document.getElementById('panels');
-pn.innerHTML=AREAS.map((a,k)=>`<article class="panel rv" data-k="${k}" style="--c:${a.color}">
+pn.innerHTML=AREAS.map((a,k)=>`<article class="panel rv" data-k="${k}" style="--c:${a.color};--t:${a.t}">
  <div class="num">0${k+1} · ${a.count} cursos${a.virtual?' · aula virtual':''}</div>
  <h3>${a.name}</h3><p>${a.lead}</p>
  <ul class="lv">${a.levels.map(l=>`<li><b>${l.n}</b><span>${l.t}</span><span>${l.h||l.c.length+' cursos'}</span></li>`).join('')}</ul>
