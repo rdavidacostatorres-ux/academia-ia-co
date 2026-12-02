@@ -249,7 +249,7 @@ async function vistaFacturas(main) {
             <td class="num">${esc(fecha(f.fecha_emision || f.creado_en))}${f.estado === 'emitida' && f.fecha_vencimiento && f.fecha_vencimiento < hoy() ? '<span class="g-sub g-vence">Vencida</span>' : ''}</td>
             <td>${esc(f.cliente_nombre)}<span class="g-sub">${esc(f.cliente_tipo_doc)} ${esc(f.cliente_documento)}</span></td>
             <td class="num"><strong>${cop(f.total_cop)}</strong></td>
-            <td>${chipEstado(f.estado)}${f.pdf_drive_url ? ` <a href="${esc(f.pdf_drive_url)}" target="_blank" rel="noopener" title="PDF en Drive" aria-label="PDF en Drive"><i class="fab fa-google-drive"></i></a>` : ''}</td>
+            <td>${chipEstado(f.estado)}${f.pdf_drive_url ? ` <a href="${esc(f.pdf_drive_url)}" target="_blank" rel="noopener" title="PDF en Drive" aria-label="PDF en Drive" class="g-enlace-icono"><i class="fab fa-google-drive" aria-hidden="true"></i></a>` : ''}</td>
             <td class="g-acciones-fila"><button type="button" class="g-boton g-boton-claro g-boton-chico" data-abrir="${f.id}">${f.estado === 'borrador' ? 'Editar' : 'Ver'}</button></td>
           </tr>`).join('')}</tbody>
         </table></div>` : vacio('fa-file-invoice', data.length ? 'Ninguna factura coincide con el filtro.' : 'Aún no hay facturas. Crea una aquí o desde un ingreso con el botón “Facturar”.')}

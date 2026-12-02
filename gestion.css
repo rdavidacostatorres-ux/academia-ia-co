@@ -391,3 +391,19 @@ dialog.g-dialogo[open] { animation: g-abrir .18s ease-out; }
 }
 .g-documento.fx table.fx-items { width: calc(100% - 64px) !important; margin: 12px 32px 0 !important; }
 @media (max-width: 720px) { .g-documento.fx table.fx-items { width: calc(100% - 32px) !important; margin: 12px 16px 0 !important; } }
+
+/* Revisión en teléfono: tablas con desplazamiento propio, tarjetas en una columna, selector de área fijo y enlaces de ícono más fáciles de tocar */
+.g-enlace-icono { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; border-radius: 6px; vertical-align: middle; }
+.g-enlace-icono:hover { background: var(--fondo); }
+@media (max-width: 1100px) {
+  .g-dos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .g-panel { min-width: 0; overflow-x: auto; }
+  .g-areas { box-shadow: -10px 0 0 var(--superficie); }
+}
+@media (max-width: 520px) {
+  .g-titular { grid-template-columns: 1fr !important; }
+  .g-titular > div + div { border-left: 0 !important; }
+  .g-segmentado button { padding: 7px 10px; white-space: nowrap; }
+}
