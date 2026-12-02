@@ -714,3 +714,15 @@ body.panel-gestion .sidebar .main-menu .menu-item#configBtn { display: none !imp
   .ruta-indice { padding: 14px; }
   .ruta-pendientes ul { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Teléfono: la presentación del curso (vista docente) gana ancho útil; menos relleno en tarjetas anidadas */
+@media (max-width: 640px) {
+  #presentacion-section .curso-detalles { padding: 12px; gap: 12px; }
+  #presentacion-section .curso-info,
+  #presentacion-section .curso-objetivos,
+  #presentacion-section .curso-requisitos,
+  #presentacion-section .curso-progress-panel { padding: 14px; }
+  #presentacion-section .info-grid { gap: 8px; }
+  #presentacion-section .info-item { padding: 10px 12px; }
+  #presentacion-section .curso-portada .course-header { padding: 16px; }
+}

@@ -955,7 +955,12 @@ function armarPanel() {
   // Cada opción sabe a qué sección lleva (para marcar la activa)
   menu.querySelectorAll('.menu-item[onclick]').forEach(li => {
     const m = li.getAttribute('onclick').match(/mostrarSeccion\('([^']+)'\)/);
-    if (m) { li.dataset.seccion = m[1]; li.setAttribute('role', 'link'); li.tabIndex = 0; }
+    if (m) {
+      li.dataset.seccion = m[1]; li.setAttribute('role', 'link'); li.tabIndex = 0;
+      // En el teléfono el menú muestra solo íconos: el nombre queda para lectores de pantalla y como ayuda al pasar el mouse
+      const nombre = li.textContent.replace(/\s+/g, ' ').trim();
+      if (nombre && !li.hasAttribute('aria-label')) { li.setAttribute('aria-label', nombre); li.title = nombre; }
+    }
   });
   const grupo = (texto, antesDe) => {
     const li = document.createElement('li');
@@ -966,7 +971,7 @@ function armarPanel() {
   const enlace = ([icono, texto, href]) => {
     const li = document.createElement('li');
     li.className = 'menu-item panel-enlace';
-    li.innerHTML = `<a href="${href}"><i class="fas ${icono}" aria-hidden="true"></i><span>${esc(texto)}</span></a>`;
+    li.innerHTML = `<a href="${href}" aria-label="${esc(texto)}" title="${esc(texto)}"><i class="fas ${icono}" aria-hidden="true"></i><span>${esc(texto)}</span></a>`;
     menu.appendChild(li);
   };
   const id = x => menu.querySelector(`[data-seccion="${x}"]`);
