@@ -178,23 +178,83 @@ function mostrar(d,ok){clearInterval(typing);cert.classList.remove('done','idle'
  if(RM){cn.textContent=d.nombre;ok();return}
  typing=setInterval(()=>{cn.textContent=d.nombre.slice(0,++i);if(i>=d.nombre.length){clearInterval(typing);ok()}},34)}
 function apagar(){clearInterval(typing);cert.classList.remove('done');cert.classList.add('idle');note.textContent=NOTA}
-async function verificar(v){const k=String(v||'').trim().toUpperCase().replace(/\s+/g,'');
- if(!k){vr.className='vres bad';vr.textContent='Escribe el ID o el código de integridad del certificado.';return}
- if(!/^(ACAD-\d{4}-\d{4}|[A-Z2-7]{5}-[A-Z2-7]{5})$/.test(k)){apagar();vr.className='vres bad';vr.textContent='Ese formato no corresponde a un certificado de AcademIA. Escribe el ID (ACAD-2026-0011) o el código de integridad (7KQ2M-X4PTA) que aparecen junto al QR.';return}
- vr.className='vres';vr.textContent='Consultando el registro oficial…';
- let data,error;try{({data,error}=await (await sb()).rpc('validar_certificado',{p_codigo:k}))}catch(e){error=e}
- const c=data?.[0];
+const vlista=document.getElementById('vlista');
+let consultaActual='';
+const MOTIVO={clave:'con el código de verificación',cedula:'con la cédula del titular',codigo:'con el código de integridad',id:'con el ID del certificado',nombre:'con el nombre completo'};
+async function verificar(v){const t=String(v||'').trim().replace(/\s+/g,' ');
+ vlista.hidden=true;vlista.innerHTML='';
+ if(t.length<4){apagar();vr.className='vres bad';vr.textContent='Escribe el código de verificación que aparece junto al QR, la cédula del titular o su nombre completo.';return}
+ vr.className='vres';vr.textContent='Consultando el registro oficial…';consultaActual=t;
+ let data,error;try{({data,error}=await (await sb()).rpc('buscar_certificado',{p_consulta:t}))}catch(e){error=e}
  if(error){apagar();vr.className='vres bad';vr.textContent='No pudimos consultar el registro en este momento. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.';return}
- if(!c){apagar();vr.className='vres bad';vr.innerHTML=`No hay un certificado emitido con <b>${esc(k)}</b>. Revisa que lo hayas escrito igual que en el documento. Si el papel dice que es de AcademIA y no aparece aquí, no lo des por válido y escríbenos.`;return}
- if(c.estado==='revocado'){apagar();vr.className='vres bad';vr.textContent=`El certificado ${c.id_certificado||k} fue REVOCADO por AcademIA y no tiene validez.`;return}
- const emitido=c.emitido_en?fechaLarga(c.emitido_en):(c.fecha_texto||'');
+ if(data?.[0]?.limite){apagar();vr.className='vres bad';vr.textContent='Hiciste muchas consultas seguidas. Espera unos minutos y vuelve a intentarlo.';return}
+ const res=(data||[]).filter(c=>c.id_certificado);
+ if(!res.length){apagar();vr.className='vres bad';
+  vr.innerHTML=/^[\d.\s-]+$/.test(t)?`No hay certificados emitidos para la cédula <b>${esc(t)}</b>. Revisa los dígitos; si el documento dice que es de AcademIA y no aparece aquí, no lo des por válido y escríbenos.`
+   :/\d/.test(t)?`No hay un certificado con <b>${esc(t.toUpperCase())}</b>. Revisa que lo hayas escrito igual que en el documento. Si el papel dice que es de AcademIA y no aparece aquí, no lo des por válido y escríbenos.`
+   :`No encontramos certificados a nombre de <b>${esc(t)}</b>. Escribe el nombre completo tal como aparece en el certificado (nombres y apellidos), o usa la cédula o el código de verificación.`;return}
+ if(res.length>1){apagar();vr.className="vres ok";vr.textContent=`Encontramos ${res.length} certificados. Elige uno para verlo.`;
+  vlista.innerHTML=res.map((c,i)=>`<button type="button" class="vitem" data-i="${i}"><b>${esc(c.id_certificado)}</b><span>${esc(c.curso||'')}</span><small>${esc(c.fecha_texto||'')}${c.estado==='revocado'?' · revocado':''}</small></button>`).join('');
+  vlista.hidden=false;vlista.querySelectorAll('.vitem').forEach(b=>b.addEventListener('click',()=>{vlista.querySelectorAll('.vitem').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');ficha(res[+b.dataset.i],false)}));return}
+ ficha(res[0],true)}
+function ficha(c,solo){
+ if(c.estado==='revocado'){apagar();vr.className='vres bad';vr.textContent=`El certificado ${c.id_certificado} fue REVOCADO por AcademIA y no tiene validez.`;return}
  note.textContent='Datos tomados del registro oficial. Compáralos con el documento: deben coincidir exactamente.';
- mostrar({nombre:c.nombre_estudiante||'',doc:c.documento_identidad||'—',curso:c.nombre_curso||'—',fecha:emitido?'Emitido el '+emitido+'.':''},()=>{
+ mostrar({nombre:c.nombre||'',doc:c.documento||'—',curso:c.curso||'—',fecha:c.fecha_texto?'Expedido el '+c.fecha_texto+'.':''},()=>{
   cert.classList.add('done');vr.className='vres ok';
-  vr.innerHTML=`Certificado auténtico: ${esc(c.id_certificado||k)} · vigente.
-   <dl class="vdata"><dt>Código</dt><dd>${esc(c.codigo||'')}</dd>${c.vigente_hasta?`<dt>Vigente hasta</dt><dd>${esc(c.vigente_hasta)}</dd>`:''}</dl>
-   ${c.url_drive?`<a href="${esc(c.url_drive)}" target="_blank" rel="noopener">Ver la carpeta oficial de verificación</a>`:''}`})}
-function ejemplo(){vi.value='';vr.className='vres';vr.textContent='Ejemplo con datos ficticios: así se ve un certificado auténtico al verificarlo.';note.textContent='Certificado de ejemplo con datos ficticios.';
+  const abrir=c.original
+   ?`<button type="button" class="btn pri vabrir" data-id="${esc(c.id_certificado)}">Ver el certificado original</button>`
+   :`<form class="vllave" data-id="${esc(c.id_certificado)}"><label for="vk">Para abrir el original, escribe el código de verificación impreso junto al QR o la cédula del titular.</label>
+      <div><input id="vk" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Código de verificación o cédula"><button class="btn pri" type="submit">Abrir original</button></div><p class="verr" role="alert"></p></form>`;
+  vr.innerHTML=`Certificado auténtico: ${esc(c.id_certificado)}${c.vigente===false?'':' · vigente'}.
+   <dl class="vdata"><dt>Titular</dt><dd>${esc(c.nombre||'')}</dd><dt>Programa</dt><dd>${esc(c.curso||'')}</dd><dt>Código</dt><dd>${esc(c.codigo||'')}</dd><dt>Encontrado</dt><dd>${MOTIVO[c.modo]||''}</dd></dl>${abrir}
+   ${c.url_drive?`<a class="vcarp" href="${esc(c.url_drive)}" target="_blank" rel="noopener">Ver la carpeta oficial de verificación</a>`:''}`;
+  const btn=vr.querySelector('.vabrir');if(btn)btn.addEventListener('click',()=>abrirOriginal(c.id_certificado,consultaActual,c));
+  const f=vr.querySelector('.vllave');if(f)f.addEventListener('submit',e=>{e.preventDefault();const k=f.querySelector('input').value.trim();
+   if(!k){f.querySelector('.verr').textContent='Escribe el código de verificación o la cédula.';f.querySelector('input').focus();return}
+   abrirOriginal(c.id_certificado,k,c,f.querySelector('.verr'))})})}
+
+/* Visor del certificado original (PDF cifrado; se abre en el navegador con su clave) */
+const visor=document.getElementById('visor'),visorB=document.getElementById('visorB'),visorP=document.getElementById('visorP'),visorS=document.getElementById('visorS'),visorDesc=document.getElementById('visorDesc'),visorCarp=document.getElementById('visorCarp');
+let pdfLib,urlPdf;
+const cargarPdfJs=()=>pdfLib??=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m});
+document.getElementById('visorX').addEventListener('click',()=>visor.close());
+visor.addEventListener('click',e=>{if(e.target===visor)visor.close()});
+visor.addEventListener('close',()=>{visorB.innerHTML='';if(urlPdf){URL.revokeObjectURL(urlPdf);urlPdf=null}});
+async function abrirOriginal(id,prueba,c,errEl){
+ const aviso=t=>{if(errEl){errEl.textContent=t}else{visorB.innerHTML=`<p class="visor-msg">${esc(t)}</p>`}};
+ if(errEl)errEl.textContent='Abriendo el original…';
+ cargarPdfJs().catch(()=>{});
+ let r;try{const {supabaseUrl}=await import('./supabase-client.js');
+  r=await fetch(supabaseUrl+'/functions/v1/certificado-original',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_FvOzAiAmH7gT8fENj8OEeA_u7m1WDFj'},body:JSON.stringify({id,prueba})})}
+ catch{aviso('No pudimos traer el original en este momento. Intenta de nuevo o usa la carpeta oficial.');return}
+ if(r.status===403){aviso('Ese código o cédula no corresponde a este certificado. Revisa lo que escribiste.');return}
+ if(r.status===429){aviso('Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.');return}
+ const tipo=r.headers.get('content-type')||'';
+ if(!r.ok||!tipo.includes('pdf')){let j={};try{j=await r.json()}catch{}
+  if(j.carpeta){if(errEl)errEl.textContent='';abrirVisor(c,null,j.clave,j.carpeta);return}
+  aviso('No pudimos traer el original en este momento. Intenta de nuevo o usa la carpeta oficial.');return}
+ if(errEl)errEl.textContent='';
+ abrirVisor(c,new Uint8Array(await r.arrayBuffer()),r.headers.get('x-clave')||'',r.headers.get('x-carpeta')||c.url_drive)}
+async function abrirVisor(c,bytes,clave,carpeta){
+ visorS.textContent=`${c.id_certificado} · ${c.nombre||''}`;
+ visorCarp.hidden=!carpeta;if(carpeta)visorCarp.href=carpeta;
+ visorDesc.hidden=!bytes;
+ if(bytes){urlPdf=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));visorDesc.href=urlPdf;visorDesc.download=c.id_certificado+'.pdf'}
+ visorP.innerHTML=clave?`El archivo descargado es el PDF oficial protegido. Para abrirlo en tu equipo usa el código de verificación <b>${esc(clave)}</b>.`:'';
+ visorB.innerHTML='<p class="visor-msg">Abriendo el documento…</p>';
+ if(!visor.open)visor.showModal();
+ if(!bytes){visorB.innerHTML='<p class="visor-msg">Este certificado se consulta en su carpeta oficial.</p>';return}
+ try{const pdfjs=await cargarPdfJs();
+  const doc=await pdfjs.getDocument({data:bytes.slice(),password:clave}).promise;
+  visorB.innerHTML='';
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);
+   const ancho=Math.min(visorB.clientWidth-24,1100),base=pg.getViewport({scale:1}),esc2=ancho/base.width,dpr=Math.min(devicePixelRatio||1,2);
+   const vp=pg.getViewport({scale:esc2*dpr}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.width=Math.round(vp.width/dpr)+'px';
+   cv.setAttribute('role','img');cv.setAttribute('aria-label',`Página ${n} del certificado ${c.id_certificado} de ${c.nombre||''}`);
+   visorB.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}}
+ catch(e){visorB.innerHTML='<p class="visor-msg">No pudimos mostrar el documento aquí. Usa “Descargar PDF” y ábrelo con el código de verificación indicado abajo.</p>'}}
+function ejemplo(){vi.value='';vlista.hidden=true;vr.className='vres';vr.textContent='Ejemplo con datos ficticios: así se ve un certificado auténtico al verificarlo.';note.textContent='Certificado de ejemplo con datos ficticios.';
  mostrar({nombre:'María Fernanda Ejemplo Muestra',doc:'1.234.567.890',curso:'Agentes de IA para Finanzas y TI',fecha:'Expedido en Barranquilla, Colombia, el 25 de noviembre de 2026.'},()=>cert.classList.add('done'))}
 document.getElementById('vf').addEventListener('submit',e=>{e.preventDefault();verificar(vi.value)});
 document.getElementById('vdemo').addEventListener('click',ejemplo);

@@ -133,16 +133,17 @@
     <div class="rv">
       <div class="kicker">Certificación verificable</div>
       <h2>Un certificado que se verifica en segundos.</h2>
-      <p class="mute" style="font-size:18px;margin-top:16px">Escribe el ID del certificado o su código de integridad, que aparecen junto al QR. Si es auténtico, lo verás aparecer aquí mismo con los datos del registro oficial.</p>
+      <p class="mute" style="font-size:18px;margin-top:16px">Escribe el código de verificación impreso junto al QR, la cédula del titular o su nombre completo. Si el certificado es auténtico, verás los datos del registro oficial y podrás abrir el documento original.</p>
       <form class="vform" id="vf">
-        <label style="display:contents"><span style="position:absolute;width:1px;height:1px;overflow:hidden">ID o código de integridad</span><input id="vi" placeholder="ACAD-2026-0011 o 7KQ2M-X4PTA" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <label style="display:contents"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Código de verificación, cédula o nombre completo</span><input id="vi" placeholder="Código, cédula o nombre completo" autocomplete="off" spellcheck="false" maxlength="80"></label>
         <button class="btn pri" type="submit">Verificar</button>
       </form>
       <p class="vhint">¿Quieres verlo en acción? <button type="button" id="vdemo">Ver un certificado de ejemplo</button></p>
+      <div class="vlista" id="vlista" hidden></div>
       <div class="vres" id="vr" role="status" aria-live="polite"></div>
       <ul class="checks">
         <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>QR que abre la carpeta oficial de verificación</li>
-        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Código de integridad y clave del PDF original</li>
+        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Código de verificación que abre el PDF original</li>
         <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Fondo de seguridad irrepetible, tipo billete</li>
         <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Firmas del representante legal y del director académico</li>
         <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Art. 43, Ley 115 de 1994 · Art. 2.6.6.8, Decreto 1075 de 2015</li>
@@ -244,6 +245,18 @@
 
 <a class="wa" id="wa" href="https://wa.me/573165556054" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/></svg><span>Escríbenos</span></a>
 
+<dialog class="visor" id="visor" aria-labelledby="visorT">
+  <div class="visor-bar">
+    <div class="visor-tit"><b id="visorT">Certificado original</b><span id="visorS"></span></div>
+    <div class="visor-acts">
+      <a class="btn gho" id="visorDesc" href="#" download hidden>Descargar PDF</a>
+      <a class="btn gho" id="visorCarp" href="#" target="_blank" rel="noopener" hidden>Carpeta oficial</a>
+      <button class="vx" type="button" id="visorX" aria-label="Cerrar el certificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="visor-body" id="visorB"></div>
+  <p class="visor-pie" id="visorP"></p>
+</dialog>
 <dialog class="sheet" id="sheet" aria-labelledby="sh-t">
   <div class="box">
     <button class="x" type="button" data-close aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
