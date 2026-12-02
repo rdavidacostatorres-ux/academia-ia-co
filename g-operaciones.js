@@ -410,7 +410,7 @@ async function vistaPanelEducativo(main) {
       </div>
       <div class="g-dos">
         <div class="g-panel"><div class="g-panel-cab"><h2>Asistencia por curso</h2><p>Promedio de los estudiantes del curso</p></div>
-          ${porCurso.length ? `<div class="g-barras">${porCurso.map(c => `<div class="g-barra"><span>${esc(c.curso)} <span class="g-sub" style="display:inline">· ${c.n} est. · avance ${pctTxt(c.avance)}</span></span><span class="num">${pctTxt(c.asis)}</span>${c.asis == null ? '' : `<div class="g-pista"><b style="width:${c.asis}%"></b></div>`}</div>`).join('')}</div>`
+          ${porCurso.length ? `<div class="g-barras">${porCurso.map(c => `<div class="g-barra"><span class="g-barra-nombre">${esc(c.curso)}<span class="g-sub">${c.n} ${c.n === 1 ? 'estudiante' : 'estudiantes'} · avance ${pctTxt(c.avance)}</span></span><span class="num">${pctTxt(c.asis)}</span>${c.asis == null ? '' : `<div class="g-pista"><b style="width:${c.asis}%"></b></div>`}</div>`).join('')}</div>`
             : vacio('fa-user-check', 'Aún no hay estudiantes inscritos en cursos.')}</div>
         <div class="g-panel"><div class="g-panel-cab"><h2>Estudiantes que necesitan atención</h2><p>${conAlerta.length > 12 ? `Los 12 primeros de ${conAlerta.length} · todos en el Excel` : 'Según asistencia, ingresos y entregas'}</p></div>
           ${conAlerta.length ? `<div class="g-tabla-envoltura"><table class="g-tabla"><thead><tr><th>Estudiante y alerta</th><th class="num">Asistencia</th><th class="num">Avance</th></tr></thead><tbody>${conAlerta.slice(0, 12).map(x => `<tr>
