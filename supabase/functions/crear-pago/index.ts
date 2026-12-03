@@ -8,8 +8,11 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) => {
+  // Deja en el registro el motivo de cada rechazo (los mensajes no llevan datos personales)
+  if (status >= 400) console.warn(`crear-pago ${status}: ${(body as { error?: string })?.error ?? ""}`);
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+};
 
 const PARTICULAS = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "van", "von"]);
 // Mismo formato de nombres que el agente de certificados ("Díaz de la Hoz")

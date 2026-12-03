@@ -180,7 +180,7 @@ carroBtn.addEventListener('click',()=>{pintarCarro();carroDlg.showModal()});
 carroDlg.addEventListener('click',e=>{if(e.target===carroDlg||e.target.closest('[data-cerrar-carro]'))carroDlg.close()});
 document.getElementById('carroPagar').addEventListener('click',()=>{carroDlg.close();abrirPago()});
 document.addEventListener('carrito:quitar',e=>{quitar(e.detail||[]);const d=document.getElementById('pagoDialog'),st=document.getElementById('pagoStatus');
- if(d?.open){const m=st.textContent;if(carro.length){abrirPago();st.textContent=m}else{d.close();carroDlg.showModal()}}});
+ if(d?.open){const m=st.textContent;if(carro.length){abrirPago();st.textContent=m}else{document.getElementById('pagoForm').hidden=true;document.getElementById('pagoLista').hidden=true;document.getElementById('pagoPrecio').textContent='';document.getElementById('pagoTitulo').textContent='No hay cursos por pagar';st.innerHTML=`<span role="alert">${esc(m)}</span>`+(/matriculad/i.test(m)?' <a class="btn pri" href="class.html">Entrar al aula virtual</a>':'')}}});
 document.addEventListener('carrito:vaciar',()=>{carro=[];pintarCarro()});
 addEventListener('storage',e=>{if(e.key===CARRO){try{carro=JSON.parse(e.newValue||'[]')}catch{carro=[]}pintarCarro()}});
 
