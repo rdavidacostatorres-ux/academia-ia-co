@@ -131,9 +131,9 @@ pagoForm?.addEventListener('submit', async event => {
   }
   if (!data?.url) {
     pagoStatus.textContent = mensaje || 'No se pudo iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.';
-    if (Array.isArray(quitar) && quitar.length) document.dispatchEvent(new CustomEvent('carrito:quitar', { detail: quitar }));
     boton.disabled = false;
     boton.textContent = textoBoton;
+    if (Array.isArray(quitar) && quitar.length) document.dispatchEvent(new CustomEvent('carrito:quitar', { detail: quitar }));
     return;
   }
   location.assign(data.url);
