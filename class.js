@@ -2289,7 +2289,7 @@ function renderizarGuias() {
                     <div class="archivo-item">
                         <a href="${escaparHtml(normalizarUrlRecurso(archivo.url))}" target="_blank" download="${escaparHtml(archivo.nombre)}">
                             ${obtenerIconoPorExtension(archivo.nombre)}
-                            ${archivo.nombre} (${formatearTamaño(archivo.tamaño)})
+                            ${escaparHtml(archivo.nombre)} (${formatearTamaño(archivo.tamaño)})
                         </a>
                     </div>
                 `).join('')}
@@ -2416,7 +2416,7 @@ async function renderizarTareas() {
           <div class="archivo-item">
             <a href="${escaparHtml(normalizarUrlRecurso(archivo.url))}" target="_blank" download="${escaparHtml(archivo.nombre)}">
               ${obtenerIconoPorExtension(archivo.nombre)}
-              ${archivo.nombre}
+              ${escaparHtml(archivo.nombre)}
             </a>
           </div>
         `).join('')}
@@ -3425,7 +3425,7 @@ function editarGuia(id) {
               <div class="archivo-item">
                 <a href="${escaparHtml(normalizarUrlRecurso(archivo.url))}" target="_blank" download="${escaparHtml(archivo.nombre)}">
                   ${obtenerIconoPorExtension(archivo.nombre)}
-                  ${archivo.nombre} (${formatearTamaño(archivo.tamaño)})
+                  ${escaparHtml(archivo.nombre)} (${formatearTamaño(archivo.tamaño)})
                 </a>
                 <i class="fas fa-times remove-file" onclick="eliminarArchivoExistente('guia', ${guia.id}, ${index})"></i>
               </div>
@@ -3494,7 +3494,7 @@ function editarTarea(id) {
               <div class="archivo-item">
                 <a href="${escaparHtml(normalizarUrlRecurso(archivo.url))}" target="_blank" download="${escaparHtml(archivo.nombre)}">
                   ${obtenerIconoPorExtension(archivo.nombre)}
-                  ${archivo.nombre} (${formatearTamaño(archivo.tamaño)})
+                  ${escaparHtml(archivo.nombre)} (${formatearTamaño(archivo.tamaño)})
                 </a>
                 <i class="fas fa-times remove-file" onclick="eliminarArchivoExistente('tarea', ${tarea.id}, ${index})"></i>
               </div>
@@ -5914,9 +5914,9 @@ async function mostrarFormularioCalificacion(entregaId, puntosMaximos = 7) {
         <div class="entrega-info">
           <p><strong>Estudiante:</strong> ${escaparHtml(estudiante?.nombre || estudiante?.email || 'Desconocido')}</p>
           <p><strong>Fecha entrega:</strong> ${toChileDateTimeString(entrega.fecha_entrega)}</p>
-          ${entrega.enlace ? `<p><strong>Enlace:</strong> <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank">${entrega.enlace}</a></p>` : ''}
+          ${entrega.enlace ? `<p><strong>Enlace:</strong> <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank" rel="noopener noreferrer">${escaparHtml(entrega.enlace)}</a></p>` : ''}
           ${renderizarArchivosEntrega(entrega.archivos)}
-          ${entrega.comentario ? `<p><strong>Comentario estudiante:</strong> ${entrega.comentario}</p>` : ''}
+          ${entrega.comentario ? `<p><strong>Comentario estudiante:</strong> ${escaparHtml(entrega.comentario)}</p>` : ''}
         </div>
         <div class="form-container">
           <div class="form-group">
@@ -5955,7 +5955,7 @@ function renderizarArchivosEntrega(archivos = []) {
         <div class="archivo-item">
           <a href="${escaparHtml(normalizarUrlRecurso(archivo.url))}" target="_blank" download="${escaparHtml(archivo.nombre)}">
             ${obtenerIconoPorExtension(archivo.nombre)}
-            ${archivo.nombre} (${formatearTamaño(archivo.tamaño)})
+            ${escaparHtml(archivo.nombre)} (${formatearTamaño(archivo.tamaño)})
           </a>
         </div>
       `).join('')}
@@ -5993,14 +5993,14 @@ function renderizarEntrega(entrega, esEstudiante) {
       <div class="entrega-enlace">
         ${entrega.enlace ? `
           <p><strong><i class="fas fa-link"></i> Enlace:</strong> 
-            <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank">${entrega.enlace}</a>
+            <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank" rel="noopener noreferrer">${escaparHtml(entrega.enlace)}</a>
           </p>
         ` : ''}
       </div>
       ${renderizarArchivosEntrega(entrega.archivos)}
       ${entrega.comentario ? `
         <div class="entrega-comentario">
-          <p><strong><i class="fas fa-comment"></i> Comentario del estudiante:</strong> ${entrega.comentario}</p>
+          <p><strong><i class="fas fa-comment"></i> Comentario del estudiante:</strong> ${escaparHtml(entrega.comentario)}</p>
         </div>
       ` : ''}
       ${entrega.comentario_calificacion ? `
@@ -7588,13 +7588,13 @@ async function renderizarNoticias() {
       html += `
         <div class="noticia-card">
           <div class="noticia-header">
-            <h2>${noticia.titulo}</h2>
+            <h2>${escaparHtml(noticia.titulo)}</h2>
             <span class="noticia-fecha">${toChileDateTimeString(noticia.fecha_publicacion)}</span>
           </div>
           <div class="noticia-contenido">
-            ${noticia.contenido}
+            ${previsualizarMarkdown(noticia.contenido)}
           </div>
-          ${noticia.enlace ? `<a href="${noticia.enlace}" target="_blank" class="noticia-enlace">Ver más</a>` : ''}
+          ${normalizarUrlRecurso(noticia.enlace) ? `<a href="${escaparHtml(normalizarUrlRecurso(noticia.enlace))}" target="_blank" rel="noopener noreferrer" class="noticia-enlace">Ver más</a>` : ''}
         </div>
       `;
     });
@@ -8151,14 +8151,14 @@ async function mostrarEntregasModal(tareaId) {
 	            <div class="entrega-enlace">
 	              ${entrega.enlace ? `
 	                <p><strong><i class="fas fa-link"></i> Enlace:</strong> 
-	                  <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank">${entrega.enlace}</a>
+	                  <a href="${escaparHtml(normalizarUrlRecurso(entrega.enlace))}" target="_blank" rel="noopener noreferrer">${escaparHtml(entrega.enlace)}</a>
 	                </p>
 	              ` : ''}
 	            </div>
 	            ${renderizarArchivosEntrega(entrega.archivos)}
             ${entrega.comentario ? `
               <div class="entrega-comentario">
-                <p><strong><i class="fas fa-comment"></i> Comentario:</strong> ${entrega.comentario}</p>
+                <p><strong><i class="fas fa-comment"></i> Comentario:</strong> ${escaparHtml(entrega.comentario)}</p>
               </div>
             ` : ''}
             ${entrega.comentario_calificacion ? `

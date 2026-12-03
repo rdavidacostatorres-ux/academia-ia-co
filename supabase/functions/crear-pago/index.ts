@@ -70,6 +70,11 @@ Deno.serve(async (req) => {
   if (telefono.length !== 10) return json({ error: "Escribe un celular de 10 dígitos" }, 400);
   if (b.acepta !== true) return json({ error: "Debes aceptar el tratamiento de datos" }, 400);
 
+  // Límite por conexión: evita que un robot llene la base con pagos falsos
+  const ip = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "?").split(",")[0].trim();
+  const { data: excedido } = await db.rpc("_limite", { p_ip: ip, p_tipo: "pago", p_max: 15, p_min: 10 });
+  if (excedido === true) return json({ error: "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo." }, 429);
+
   const { data: ofertas } = await db.from("oferta_cursos").select("*").in("slug", slugs);
   const validas = (ofertas || []).filter((o) => o.activo && o.precio_cop > 0 && o.curso_id);
   if (validas.length !== slugs.length) {

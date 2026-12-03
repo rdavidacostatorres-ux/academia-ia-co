@@ -2,6 +2,8 @@
 <html lang="es-CO">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://meet.jit.si; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://svdxmpfbiyqjfyrfyrhx.supabase.co wss://svdxmpfbiyqjfyrfyrhx.supabase.co; frame-src 'self' blob: https:; media-src 'self' blob: https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#25262c">
   <meta name="description" content="AcademIA: 60 cursos en rutas por niveles para personas, empresas e instituciones. Salud y emergencias, seguridad para empresas, energía solar fotovoltaica, e ingeniería, energía e IA. Certificados verificables en línea.">
@@ -330,8 +332,8 @@
   <p id="pagoStatus" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
 <script type="module" src="inicio.js"></script>
 <script type="module" src="login.js"></script>
 <script type="module" src="portal.js"></script>

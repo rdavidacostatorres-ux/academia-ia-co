@@ -273,7 +273,7 @@ function ficha(c,solo){
 /* Visor del certificado original (PDF cifrado; se abre en el navegador con su clave) */
 const visor=document.getElementById('visor'),visorB=document.getElementById('visorB'),visorP=document.getElementById('visorP'),visorS=document.getElementById('visorS'),visorDesc=document.getElementById('visorDesc'),visorCarp=document.getElementById('visorCarp');
 let pdfLib,urlPdf;
-const cargarPdfJs=()=>pdfLib??=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m});
+const cargarPdfJs=()=>pdfLib??=import('./vendor/pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;return m});
 document.getElementById('visorX').addEventListener('click',()=>visor.close());
 visor.addEventListener('click',e=>{if(e.target===visor)visor.close()});
 visor.addEventListener('close',()=>{visorB.innerHTML='';if(urlPdf){URL.revokeObjectURL(urlPdf);urlPdf=null}});

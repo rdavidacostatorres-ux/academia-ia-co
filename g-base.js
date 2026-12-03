@@ -117,8 +117,8 @@ function cargarScript(url, global) {
     document.head.append(s);
   });
 }
-const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-const URL_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+const URL_XLSX = 'vendor/xlsx.full.min.js';
+const URL_PDF = 'vendor/html2pdf.bundle.min.js';
 const FORMATO_COP = '"$" #,##0;-"$" #,##0';
 /* hojas: [{ nombre, filas: [[encabezados], ...datos], pesos: [índices de columnas en pesos], fechas: [índices], anchos: [..] }] */
 async function exportarExcel(nombre, hojas) {

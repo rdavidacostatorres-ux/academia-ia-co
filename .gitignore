@@ -1,0 +1,8 @@
+capturas/
+*.zip
+.env*
+*.key
+*.pem
+secreto*
+_vector_no_publicar*
+node_modules/
