@@ -48,6 +48,7 @@ const SECCIONES = [
   { id: 'ingresos', titulo: 'Ingresos', icono: 'fa-coins', mod: 'g-finanzas', fn: 'vistaIngresos', roles: A, area: 'fin' },
   { id: 'cobranza', titulo: 'Cobranza', icono: 'fa-hand-holding-usd', mod: 'g-finanzas', fn: 'vistaCobranza', roles: A, area: 'fin' },
   { id: 'facturas', titulo: 'Facturas', icono: 'fa-file-invoice-dollar', mod: 'g-finanzas', fn: 'vistaFacturas', roles: A, area: 'fin' },
+  { id: 'venta-en-linea', titulo: 'Venta en línea', icono: 'fa-shopping-cart', mod: 'g-venta', fn: 'vistaVentaEnLinea', roles: A, area: 'fin' },
   { id: 'gastos', titulo: 'Gastos', icono: 'fa-receipt', mod: 'g-finanzas', fn: 'vistaGastos', roles: A, area: 'fin' },
   { id: 'nomina', titulo: 'Nómina y honorarios', icono: 'fa-money-check-alt', mod: 'g-talento', fn: 'vistaNomina', roles: A, area: 'fin' },
   { id: 'proveedores', titulo: 'Proveedores', icono: 'fa-truck', mod: 'g-finanzas', fn: 'vistaProveedores', roles: A, area: 'fin' },
