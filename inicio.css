@@ -351,3 +351,33 @@ dialog.visor::backdrop{background:#15161bcc}
 .visor-pie{margin:0;padding:12px 22px;font-size:13px;color:var(--soft);background:#fff;border-top:1px solid var(--line)}
 .visor-pie:empty{display:none}
 @media(max-width:640px){dialog.visor{width:100vw;height:100dvh;border-radius:0}.visor-bar{flex-wrap:wrap;padding:10px 10px 10px 16px}.visor-acts{width:100%;justify-content:flex-end}.visor-acts .btn{flex:1}}
+
+/* Carrito */
+.carro-btn{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #c9cbd3;background:#fff;color:var(--ink);cursor:pointer;flex:none;transition:border-color .15s,transform .15s}
+.carro-btn[hidden]{display:none}
+.carro-btn:hover{border-color:var(--ink)}.carro-btn:active{transform:scale(.96)}
+.carro-btn .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.carro-btn span{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--wine);color:#fff;font:800 11px/20px Manrope,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.carro h3{padding-right:52px}
+.carro-lista{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.carro-lista li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.carro-lista li div{display:grid;gap:4px;min-width:0}
+.carro-lista li b{font-size:15px;line-height:1.35;color:var(--ink2)}
+.carro-lista li span{font-size:14px;color:var(--mute2);font-variant-numeric:tabular-nums}
+.carro-lista button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);font:600 13px Manrope,sans-serif;cursor:pointer}
+.carro-lista button:hover{border-color:#a3211a;color:#a3211a}
+.carro-vacio{margin:18px 0 0}
+.carro-total{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--line);font-size:16px;color:var(--ink2)}
+.carro-total[hidden]{display:none}
+.carro-total b{font-size:24px;font-variant-numeric:tabular-nums}
+.carro .acts .btn[hidden]{display:none}
+.carro-nota{margin:16px 0 0;font-size:13px;line-height:1.5}
+.pay-lista{list-style:none;margin:-4px 0 14px;padding:10px 14px;border-radius:12px;background:var(--bg);display:grid;gap:6px;font-size:13px}
+.pay-lista li{display:flex;justify-content:space-between;gap:12px}
+.pay-lista b{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.carro-btn{width:40px;height:40px}}
+.pay-lista span{flex:1;min-width:0}
+@media(max-width:560px){.nav:has(.carro-btn:not([hidden])) .btn.pri{display:none}}
+#pagoForm[hidden],.pay-lista[hidden]{display:none}
+.login-dialog #pagoStatus:has(strong){color:var(--soft);font-size:15px}
+.login-dialog #pagoStatus .verify-ok{color:#1D7A45}.login-dialog #pagoStatus .verify-bad{color:#A3211A}

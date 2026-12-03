@@ -134,8 +134,30 @@ draw();
 const OFERTA_AC={'AC-01':'intro-ia','AC-02':'gemelos','AC-03':'onshape','AC-04':'vapor','AC-05':'iso50001','AC-06':'huella-carbono'};
 const pesos=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 let ofertas=new Map();
-sb().then(s=>s.from('oferta_cursos').select('slug, nombre, precio_cop')).then(({data})=>{ofertas=new Map((data||[]).map(o=>[o.slug,o]))}).catch(()=>{});
-const ofertaDe=code=>{const o=ofertas.get(OFERTA_AC[code]);return o&&Number(o.precio_cop)>0?o:null};
+sb().then(s=>s.from('oferta_cursos').select('slug, nombre, precio_cop, codigo, activo')).then(({data})=>{ofertas=new Map((data||[]).filter(o=>o.activo!==false&&Number(o.precio_cop)>0).map(o=>[o.slug,o]));carroLimpiar();pintarCarro()}).catch(()=>{});
+const ofertaDe=code=>{for(const o of ofertas.values())if(o.codigo===code)return o;return ofertas.get(OFERTA_AC[code])||null};
+
+/* ---------- carrito ---------- */
+const CARRO='academia:carrito';
+let carro=[];try{carro=JSON.parse(localStorage.getItem(CARRO)||'[]').filter(x=>typeof x==='string').slice(0,10)}catch{carro=[]}
+const guardarCarro=()=>{try{localStorage.setItem(CARRO,JSON.stringify(carro))}catch{}};
+const carroBtn=document.getElementById('carroBtn'),carroDlg=document.getElementById('carro'),carroLista=document.getElementById('carroLista');
+function carroLimpiar(){const antes=carro.length;carro=carro.filter(s=>ofertas.has(s));if(carro.length!==antes)guardarCarro()}
+const carroTotal=()=>carro.reduce((t,s)=>t+(ofertas.get(s)?.precio_cop||0),0);
+function pintarCarro(){const n=carro.length;carroBtn.hidden=!n;document.getElementById('carroN').textContent=n;
+ carroBtn.setAttribute('aria-label',`Carrito: ${n} ${n===1?'curso':'cursos'}`);
+ carroLista.innerHTML=carro.map(s=>{const o=ofertas.get(s);return o?`<li><div><b>${esc(o.nombre)}</b><span>${pesos(o.precio_cop)}</span></div><button type="button" data-quitar="${esc(s)}" aria-label="Quitar ${esc(o.nombre)} del carrito">Quitar</button></li>`:''}).join('');
+ document.getElementById('carroVacio').hidden=!!n;document.getElementById('carroTotal').hidden=!n;document.getElementById('carroPagar').hidden=!n;
+ document.getElementById('carroSuma').textContent=pesos(carroTotal())}
+function agregar(slug){if(!carro.includes(slug)){carro.push(slug);guardarCarro()}pintarCarro()}
+function quitar(slugs){carro=carro.filter(s=>!slugs.includes(s));guardarCarro();pintarCarro()}
+carroLista.addEventListener('click',e=>{const b=e.target.closest('[data-quitar]');if(b)quitar([b.dataset.quitar])});
+carroBtn.addEventListener('click',()=>{pintarCarro();carroDlg.showModal()});
+carroDlg.addEventListener('click',e=>{if(e.target===carroDlg||e.target.closest('[data-cerrar-carro]'))carroDlg.close()});
+document.getElementById('carroPagar').addEventListener('click',()=>{carroDlg.close();abrirPago()});
+document.addEventListener('carrito:quitar',e=>quitar(e.detail||[]));
+document.addEventListener('carrito:vaciar',()=>{carro=[];pintarCarro()});
+addEventListener('storage',e=>{if(e.key===CARRO){try{carro=JSON.parse(e.newValue||'[]')}catch{carro=[]}pintarCarro()}});
 
 const sheet=document.getElementById('sheet'),shc=document.getElementById('shc');
 route.addEventListener('click',e=>{const b=e.target.closest('.course');if(b)openC(b.dataset.code)});
@@ -145,17 +167,26 @@ function openC(code){const it=ALL.find(x=>x.c[0]===code);if(!it)return;const {a,
  <dl><dt>Área</dt><dd>${esc(a.name)}</dd><dt>Ruta</dt><dd>${esc(l.n)} · ${esc(l.t)}</dd>${a.id==='sol'?`<dt>Duración</dt><dd>${esc(c[2])}</dd><dt>Nota</dt><dd>${esc(c[3])}</dd>`:''}${a.id==='ac'?`<dt>Formato</dt><dd>${esc(c[2])} · aula virtual</dd><dt>Para</dt><dd>${esc(c[4])}</dd>`:''}${a.ally?'<dt>Aliado</dt><dd>Viformar</dd>':''}${of?`<dt>Valor</dt><dd class="price">${pesos(of.precio_cop)}</dd>`:''}</dl>
  ${a.id==='ac'?`<b>Contenidos</b><ol>${c[5].map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:''}
  <div class="acts">
-  ${of?`<button class="btn pri" type="button" data-pagar>Pagar con PSE y matricularme</button>`:`<button class="btn pri" type="button" data-pedir>Solicitar inscripción</button>`}
+  ${of?(carro.includes(of.slug)?`<button class="btn pri" type="button" data-ver-carro>Ya está en tu carrito · Ver carrito</button>`:`<button class="btn pri" type="button" data-agregar>Agregar al carrito</button>`)+`<button class="btn gho" type="button" data-pagar>Pagar solo este curso</button>`:`<button class="btn pri" type="button" data-pedir>Solicitar inscripción</button>`}
   <a class="btn gho" href="${wa('Hola AcademIA, quiero cotizar el curso '+c[0]+' '+c[1]+' para mi empresa.')}" target="_blank" rel="noopener">Cotizar para mi empresa por WhatsApp</a>
  </div>`;
- shc.querySelector('[data-pagar]')?.addEventListener('click',()=>{sheet.close();abrirPago(of)});
+ shc.querySelector('[data-agregar]')?.addEventListener('click',()=>{agregar(of.slug);sheet.close();carroDlg.showModal()});
+ shc.querySelector('[data-ver-carro]')?.addEventListener('click',()=>{sheet.close();pintarCarro();carroDlg.showModal()});
+ shc.querySelector('[data-pagar]')?.addEventListener('click',()=>{sheet.close();abrirPago([of.slug])});
  shc.querySelector('[data-pedir]')?.addEventListener('click',()=>{sheet.close();pedirInfo(c)});
  sheet.showModal();sheet.querySelector('.x').focus()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))sheet.close()});
 
-function abrirPago(o){const d=document.getElementById('pagoDialog'),f=document.getElementById('pagoForm');if(!d||!f)return;
- f.reset();f.hidden=false;f.elements.slug.value=o.slug;document.getElementById('pagoCurso').textContent=o.nombre;document.getElementById('pagoPrecio').textContent=pesos(o.precio_cop);
- document.getElementById('pagoTitulo').textContent='Inscríbete y paga en línea';document.getElementById('pagoStatus').textContent='';d.showModal();f.elements.nombres.focus()}
+function abrirPago(lista){const d=document.getElementById('pagoDialog'),f=document.getElementById('pagoForm');if(!d||!f)return;
+ const items=(lista||carro).filter(x=>ofertas.has(x));if(!items.length)return;const total=items.reduce((t,x)=>t+ofertas.get(x).precio_cop,0);
+ const datos={};['nombres','apellidos','cedula','email','telefono'].forEach(k=>datos[k]=f.elements[k].value);
+ f.reset();Object.entries(datos).forEach(([k,v])=>f.elements[k].value=v);f.hidden=false;
+ f.dataset.items=JSON.stringify(items);f.elements.slug.value=items[0];
+ document.getElementById('pagoCurso').textContent=items.length===1?ofertas.get(items[0]).nombre:`${items.length} cursos`;
+ document.getElementById('pagoPrecio').textContent=pesos(total);
+ const ul=document.getElementById('pagoLista');ul.hidden=items.length<2;ul.innerHTML=items.length<2?'':items.map(x=>`<li><span>${esc(ofertas.get(x).nombre)}</span><b>${pesos(ofertas.get(x).precio_cop)}</b></li>`).join('');
+ document.getElementById('pagoTitulo').textContent='Datos para tu matrícula';document.getElementById('pagoBoton').textContent='Ir a pagar '+pesos(total);
+ document.getElementById('pagoStatus').textContent='';d.showModal();f.elements[datos.nombres?'acepta':'nombres'].focus()}
 
 /* formulario de contacto: el curso de interés lista todo el catálogo */
 const sel=document.getElementById('contactCourse');

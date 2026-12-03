@@ -1,0 +1,18 @@
+-- Carrito, matrícula y factura automática después del pago en línea (Wompi).
+-- Aplicado en Supabase como migración carrito_matricula_factura_automatica (2 de diciembre de 2026).
+--
+-- oferta_cursos.codigo   código del catálogo de la portada (AC-01, SAL-03…) que une la ficha con el curso que se vende.
+--                        Un curso se puede pagar en línea cuando su fila tiene activo = true, precio_cop > 0 y curso_id.
+-- pago_items             los cursos de cada pago (carrito). pagos.slug/curso_id guardan el primero.
+-- pagos.factura_id, cuenta_nueva, correo_estado (pendiente | enviado | error | sin_configurar), correo_enviado_en, sitio.
+-- _emitir_factura()      la emisión de siempre sin exigir sesión de administrador; emitir_factura() la llama tras validar al admin.
+-- facturar_pago(ref)     solo service_role: crea y emite la factura del pago aprobado (idempotente) y devuelve los datos del correo.
+-- estado_pago(ref)       añade cursos, correo_enviado y total.
+-- pagos_a_gestion()      el ingreso lleva en el concepto todos los cursos del carrito.
+--
+-- Flujo: crear-pago (Edge Function) → Wompi → wompi-webhook (Edge Function):
+--   cuenta con contraseña provisional (metadata clave_provisional) → inscripciones → facturar_pago → Apps Script de correo.
+-- El aula (clave-provisional.js) obliga a cambiar la contraseña provisional en el primer ingreso.
+--
+-- Secretos de las Edge Functions: WOMPI_PUBLIC_KEY, WOMPI_INTEGRITY_SECRET, WOMPI_EVENTS_SECRET, CORREO_URL, CORREO_TOKEN
+-- (opcional SITE_URL). La factura sale con IVA 0, igual que facturar_ingreso(); el tratamiento del IVA lo valida el contador.

@@ -112,23 +112,28 @@ pagoForm?.addEventListener('submit', async event => {
   if (!pagoForm.reportValidity()) return;
   const f = pagoForm.elements;
   const boton = pagoForm.querySelector('button[type="submit"]');
+  const textoBoton = boton.textContent;
+  let items = [];
+  try { items = JSON.parse(pagoForm.dataset.items || '[]'); } catch { /* sin carrito */ }
+  if (!items.length && f.slug.value) items = [f.slug.value];
   boton.disabled = true;
   boton.textContent = 'Preparando el pago…';
   pagoStatus.textContent = '';
   const { data, error } = await supabase.functions.invoke('crear-pago', {
     body: {
-      slug: f.slug.value, nombres: f.nombres.value, apellidos: f.apellidos.value, cedula: f.cedula.value,
-      email: f.email.value, telefono: f.telefono.value, acepta: f.acepta.checked
+      items, nombres: f.nombres.value, apellidos: f.apellidos.value, cedula: f.cedula.value,
+      email: f.email.value, telefono: f.telefono.value, acepta: f.acepta.checked, volver: location.href
     }
   });
-  let mensaje = data?.error;
+  let mensaje = data?.error, quitar = data?.quitar;
   if (error) {
-    try { mensaje = (await error.context?.json())?.error; } catch { /* sin cuerpo */ }
+    try { const cuerpo = await error.context?.json(); mensaje = cuerpo?.error; quitar = cuerpo?.quitar; } catch { /* sin cuerpo */ }
   }
   if (!data?.url) {
     pagoStatus.textContent = mensaje || 'No se pudo iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.';
+    if (Array.isArray(quitar) && quitar.length) document.dispatchEvent(new CustomEvent('carrito:quitar', { detail: quitar }));
     boton.disabled = false;
-    boton.textContent = 'Ir a pagar con PSE';
+    boton.textContent = textoBoton;
     return;
   }
   location.assign(data.url);
@@ -150,11 +155,13 @@ async function seguirPago(referencia) {
     if (!p) { pagoStatus.textContent = 'No encontramos ese pago. Si pagaste, escríbenos por WhatsApp con tu comprobante.'; return; }
     $('pagoCurso').textContent = p.curso;
     if (p.estado === 'aprobado' && p.matriculado) {
-      pagoStatus.innerHTML = '<strong class="verify-ok">✓ Pago aprobado y matrícula lista.</strong> Te enviamos un correo para crear tu contraseña e ingresar al aula virtual. Si ya tenías cuenta, inicia sesión y encontrarás el curso.';
+      pagoStatus.innerHTML = '<strong class="verify-ok">✓ Pago aprobado y matrícula lista.</strong> En unos minutos te llega un correo de contacto@academia-ia.cl con tu usuario, una contraseña provisional, el enlace al aula virtual y tu factura. Si ya tenías cuenta, entra con tu contraseña de siempre.';
+      try { localStorage.removeItem('academia:carrito'); } catch { /* sin almacenamiento */ }
+      document.dispatchEvent(new CustomEvent('carrito:vaciar'));
       return;
     }
     if (['rechazado', 'anulado', 'error'].includes(p.estado)) {
-      pagoStatus.innerHTML = '<strong class="verify-bad">✕ El pago no se completó.</strong> No se hizo ningún cobro. Puedes intentarlo de nuevo desde el curso o escribirnos por WhatsApp.';
+      pagoStatus.innerHTML = '<strong class="verify-bad">✕ El pago no se completó.</strong> No se hizo ningún cobro y tus cursos siguen en el carrito. Puedes intentarlo de nuevo o escribirnos por WhatsApp.';
       return;
     }
     pagoStatus.textContent = p.estado === 'aprobado'
