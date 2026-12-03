@@ -14,7 +14,8 @@ export async function vistaCatalogo(main) {
   ]);
   if (error) throw error;
   const venta = new Map((ofertas || []).filter(o => o.codigo).map(o => [o.codigo, o]));
-  const todos = data || [];
+  const posArea = id => AREAS.findIndex(a => a[0] === id);
+  const todos = (data || []).sort((x, y) => posArea(x.area) - posArea(y.area) || (x.orden || 0) - (y.orden || 0) || x.codigo.localeCompare(y.codigo));
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const lista = todos.filter(c => (!filtro.area || c.area === filtro.area) &&
     (!filtro.buscar || norm(c.codigo + ' ' + c.nombre + ' ' + c.ruta).includes(norm(filtro.buscar))));
