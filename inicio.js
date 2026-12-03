@@ -1,4 +1,4 @@
-// AcademIA · página inicial: partículas, áreas, catálogo de 60 cursos, ficha con inscripción y pago,
+// AcademIA · página inicial: partículas, áreas, catálogo de cursos (editable en Gestión), ficha con inscripción y pago,
 // verificación de certificados contra el registro oficial y animaciones. Respeta "reducir movimiento".
 // Supabase se carga aparte: si su servidor no responde, el resto de la página funciona igual.
 let _sb;
@@ -46,8 +46,29 @@ const AREAS=[
   ['AC-05','Optimización energética de sistemas basada en ISO 50001','Gestión energética · 5 módulos','Estructura, implementa y audita un Sistema de Gestión de la Energía para detectar ineficiencias y planificar la mejora continua.','Gestores energéticos, consultores ambientales, directores de operaciones y responsables de sostenibilidad.',['Fundamentos de ISO 50001 y transición energética industrial','Revisión energética, líneas base e indicadores de desempeño','Controles operacionales y diseño eficiente de equipos','Operación, medición y verificación con el protocolo IPMVP','Auditoría interna, no conformidades y mejora continua']],
   ['AC-06','Medición de huella de carbono para organizaciones','Sostenibilidad · 5 módulos','Convierte datos operativos en inventarios de emisiones de gases de efecto invernadero y diseña estrategias de mitigación con GHG Protocol e ISO 14064.','Analistas de sostenibilidad, ingenieros ambientales, consultores y líderes de responsabilidad social empresarial.',['Cambio climático, ciclo del carbono y compromisos globales','GHG Protocol e ISO 14064-1','Emisiones directas e indirectas: alcances 1, 2 y 3','Factores de emisión y herramientas digitales de cálculo','Mitigación, mercados de carbono y reportes ESG']]])]}
 ];
+/* ---------- catálogo editable: Gestión → Catálogo de cursos (tabla catalogo_cursos) ----------
+   Cada curso lleva c.info con sus datos por nombre. Si la base responde en menos de 2 s, su catálogo
+   reemplaza al incluido aquí; si no, la página usa este como respaldo. */
+AREAS.forEach(a=>a.levels.forEach(l=>l.c.forEach(c=>{c.info=a.id==='sol'?{duracion:c[2],nota:c[3]}:a.id==='ac'?{formato:c[2],descripcion:c[3],para:c[4],contenidos:c[5]}:{}})));
+try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),2000);
+ const r=await fetch('https://svdxmpfbiyqjfyrfyrhx.supabase.co/rest/v1/catalogo_cursos?select=*&activo=eq.true&order=orden.asc,codigo.asc',
+  {headers:{apikey:'sb_publishable_FvOzAiAmH7gT8fENj8OEeA_u7m1WDFj'},signal:ctl.signal});clearTimeout(tm);
+ const filas=r.ok?await r.json():[];
+ if(Array.isArray(filas)&&filas.length)AREAS.forEach(a=>{const grupos=new Map();
+  filas.filter(f=>f.area===a.id).forEach(f=>{const k=f.nivel+'|'+f.ruta;if(!grupos.has(k))grupos.set(k,L(f.nivel,f.ruta,f.horas_nivel||'',[]));
+   const c=[f.codigo,f.nombre];c.info={formato:f.formato,duracion:f.duracion,descripcion:f.descripcion,para:f.para,nota:f.nota,contenidos:f.contenidos||[]};
+   const g=grupos.get(k);g.c.push(c);if(f.horas_nivel)g.h=f.horas_nivel});
+  a.levels=[...grupos.values()]})}catch{}
 const ALL=[];AREAS.forEach(a=>a.levels.forEach(l=>l.c.forEach(c=>ALL.push({a,l,c}))));
 AREAS.forEach(a=>a.count=a.levels.reduce((s,l)=>s+l.c.length,0));
+// el texto de cada área dice cuántos cursos tiene: se ajusta al catálogo vigente
+const UNI=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],
+ DEC={3:'treinta',4:'cuarenta',5:'cincuenta',6:'sesenta',7:'setenta',8:'ochenta',9:'noventa'};
+const enLetras=n=>n<30?UNI[n]:n<100?DEC[Math.floor(n/10)]+(n%10?' y '+UNI[n%10]:''):String(n);
+const PAL='(?:'+[...UNI.slice(1),...Object.values(DEC)].sort((x,y)=>y.length-x.length).join('|')+')(?: y (?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve))?';
+AREAS.forEach(a=>{a.lead=a.lead.replace(new RegExp('\\b'+PAL+'( cursos)','i'),(m,r)=>{const t=enLetras(a.count).replace(/veintiuno$/,'veintiún').replace(/ y uno$/,' y un').replace(/^uno$/,'un')+(a.count===1?' curso':r);return /^[A-ZÁÉÍÓÚ]/.test(m)?t[0].toUpperCase()+t.slice(1):t})});
+const TOTAL=ALL.length;
+{const b=document.querySelector('#stats b');if(b&&+b.dataset.n!==TOTAL){b.dataset.n=TOTAL;b.textContent=TOTAL}}
 
 /* ---------- campo de partículas ---------- */
 const SH={
@@ -121,9 +142,9 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)setTab(b
 q.addEventListener('input',draw);
 function setTab(id){cur=id;tabs.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id));draw()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function draw(){const t=norm(q.value.trim());const hit=c=>!t||norm(c[0]+' '+c[1]+' '+(c[2]||'')+' '+(c[3]||'')).includes(t);let cols=[];
+function draw(){const t=norm(q.value.trim());const hit=c=>{if(!t)return true;const i=c.info||{};return norm([c[0],c[1],i.formato,i.duracion,i.descripcion,i.para,i.nota].filter(Boolean).join(' ')).includes(t)};let cols=[];
  if(cur==='all'){cols=['Nivel 1','Nivel 2','Nivel 3','Nivel 4'].map((n,i)=>({h:n,s:['Básico e inicial','Práctica','Avanzado','Especialización'][i],c:[]}));
-  AREAS.forEach(a=>a.levels.forEach((l,i)=>{const k=a.id==='ac'?(i?2:0):i;cols[k].c.push(...l.c.filter(hit))}));}
+  AREAS.forEach(a=>a.levels.forEach((l,i)=>{const m=/nivel\s*(\d)/i.exec(l.n);const k=m?Math.min(Math.max(+m[1]-1,0),3):(a.id==='ac'?(i?2:0):Math.min(i,3));cols[k].c.push(...l.c.filter(hit))}));}
  else{const a=AREAS.find(x=>x.id===cur);cols=a.levels.map(l=>({h:l.n,s:l.t,x:l.h,c:l.c.filter(hit)}))}
  const n=cols.reduce((s,c)=>s+c.c.length,0);cnt.textContent=n+(n===1?' curso':' cursos');
  route.style.setProperty('--cols',cols.length);
@@ -165,11 +186,11 @@ addEventListener('storage',e=>{if(e.key===CARRO){try{carro=JSON.parse(e.newValue
 
 const sheet=document.getElementById('sheet'),shc=document.getElementById('shc');
 route.addEventListener('click',e=>{const b=e.target.closest('.course');if(b)openC(b.dataset.code)});
-function openC(code){const it=ALL.find(x=>x.c[0]===code);if(!it)return;const {a,l,c}=it;const of=ofertaDe(c[0]);
+function openC(code){const it=ALL.find(x=>x.c[0]===code);if(!it)return;const {a,l,c}=it;const i=c.info||{};const of=ofertaDe(c[0]);
  shc.innerHTML=`<div class="code">${esc(c[0])} · ${esc(a.name)}</div><h3 id="sh-t">${esc(c[1])}</h3>
- ${a.id==='ac'?`<p>${esc(c[3])}</p>`:''}
- <dl><dt>Área</dt><dd>${esc(a.name)}</dd><dt>Ruta</dt><dd>${esc(l.n)} · ${esc(l.t)}</dd>${a.id==='sol'?`<dt>Duración</dt><dd>${esc(c[2])}</dd><dt>Nota</dt><dd>${esc(c[3])}</dd>`:''}${a.id==='ac'?`<dt>Formato</dt><dd>${esc(c[2])} · aula virtual</dd><dt>Para</dt><dd>${esc(c[4])}</dd>`:''}${a.ally?'<dt>Aliado</dt><dd>Viformar</dd>':''}${of?`<dt>Valor</dt><dd class="price">${pesos(of.precio_cop)} <small>+ IVA</small></dd>`:''}</dl>
- ${a.id==='ac'?`<b>Contenidos</b><ol>${c[5].map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:''}
+ ${i.descripcion?`<p>${esc(i.descripcion)}</p>`:''}
+ <dl><dt>Área</dt><dd>${esc(a.name)}</dd><dt>Ruta</dt><dd>${esc(l.n)}${l.t?' · '+esc(l.t):''}</dd>${i.duracion?`<dt>Duración</dt><dd>${esc(i.duracion)}</dd>`:''}${i.formato?`<dt>Formato</dt><dd>${esc(i.formato)}${a.virtual?' · aula virtual':''}</dd>`:''}${i.para?`<dt>Para</dt><dd>${esc(i.para)}</dd>`:''}${i.nota?`<dt>Nota</dt><dd>${esc(i.nota)}</dd>`:''}${a.ally?'<dt>Aliado</dt><dd>Viformar</dd>':''}${of?`<dt>Valor</dt><dd class="price">${pesos(of.precio_cop)} <small>+ IVA</small></dd>`:''}</dl>
+ ${i.contenidos?.length?`<b>Contenidos</b><ol>${i.contenidos.map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:''}
  <div class="acts">
   ${of?(carro.includes(of.slug)?`<button class="btn pri" type="button" data-ver-carro>Ya está en tu carrito · Ver carrito</button>`:`<button class="btn pri" type="button" data-agregar>Agregar al carrito</button>`)+`<button class="btn gho" type="button" data-pagar>Pagar solo este curso</button>`:`<button class="btn pri" type="button" data-pedir>Solicitar inscripción</button>`}
   <a class="btn gho" href="${wa('Hola AcademIA, quiero cotizar el curso '+c[0]+' '+c[1]+' para mi empresa.')}" target="_blank" rel="noopener">Cotizar para mi empresa por WhatsApp</a>

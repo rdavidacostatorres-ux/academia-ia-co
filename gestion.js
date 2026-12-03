@@ -16,6 +16,7 @@ const SECCIONES = [
   { id: 'usuarios', titulo: 'Usuarios y perfiles', icono: 'fa-users-cog', mod: 'g-usuarios', fn: 'vistaUsuarios', roles: A, area: 'edu' },
   { id: 'matriculas', titulo: 'Matrículas', icono: 'fa-user-graduate', mod: 'g-usuarios', fn: 'vistaMatriculas', roles: A, area: 'edu' },
   { id: 'admisiones', titulo: 'Admisiones', icono: 'fa-user-plus', mod: 'g-academico', fn: 'vistaAdmisiones', roles: A, area: 'edu' },
+  { id: 'catalogo', titulo: 'Catálogo de cursos', icono: 'fa-book-open', mod: 'g-catalogo', fn: 'vistaCatalogo', roles: A, area: 'edu' },
   { grupo: 'Mi espacio', roles: TE },
   { id: 'mi-cuenta', titulo: 'Mi estado de cuenta', icono: 'fa-wallet', mod: 'g-operaciones', fn: 'vistaMiCuenta', roles: E },
   { id: 'mi-horario', titulo: 'Mi horario', icono: 'fa-calendar-week', mod: 'g-operaciones', fn: 'vistaMiHorario', roles: E },
