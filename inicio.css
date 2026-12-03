@@ -381,3 +381,8 @@ dialog.visor::backdrop{background:#15161bcc}
 #pagoForm[hidden],.pay-lista[hidden]{display:none}
 .login-dialog #pagoStatus:has(strong){color:var(--soft);font-size:15px}
 .login-dialog #pagoStatus .verify-ok{color:#1D7A45}.login-dialog #pagoStatus .verify-bad{color:#A3211A}
+.carro-iva{margin:6px 0 0;font-size:13px;color:var(--mute2);text-align:right;font-variant-numeric:tabular-nums}
+.carro-iva:empty{display:none}
+.price small{font-size:.8em;font-weight:600;color:var(--mute2)}
+.pay-lista .pay-iva{color:var(--mute2)}
+.pay-lista .pay-tot{padding-top:6px;border-top:1px solid var(--line);font-weight:800;color:var(--ink2)}

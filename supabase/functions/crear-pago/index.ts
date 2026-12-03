@@ -39,10 +39,17 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
-  const publicKey = Deno.env.get("WOMPI_PUBLIC_KEY");
-  const integridad = Deno.env.get("WOMPI_INTEGRITY_SECRET");
+  const publicKey = (Deno.env.get("WOMPI_PUBLIC_KEY") || "").trim(); // sin espacios ni saltos al pegar
+  const integridad = (Deno.env.get("WOMPI_INTEGRITY_SECRET") || "").trim();
   if (!publicKey || !integridad) {
     return json({ error: "Los pagos en línea se están configurando. Escríbenos por WhatsApp para inscribirte." }, 503);
+  }
+  // Revisión de las llaves (solo se registra el problema, nunca el valor)
+  const modoPub = publicKey.startsWith("pub_test_") ? "test" : publicKey.startsWith("pub_prod_") ? "prod" : "?";
+  const modoInt = integridad.startsWith("test_integrity_") ? "test" : integridad.startsWith("prod_integrity_") ? "prod" : "?";
+  if (modoPub === "?" || modoInt === "?" || modoPub !== modoInt) {
+    console.error(`Llaves de Wompi mal configuradas: pública=${modoPub}, integridad=${modoInt}, largo integridad=${integridad.length}`);
+    return json({ error: "Los pagos en línea tienen un problema de configuración. Escríbenos por WhatsApp para inscribirte." }, 503);
   }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -88,13 +95,18 @@ Deno.serve(async (req) => {
     }
   }
 
-  const total = validas.reduce((s, o) => s + o.precio_cop, 0);
+  // Los precios de la oferta son antes de IVA: se cobra subtotal + IVA (mismo redondeo que la factura)
+  const { data: conf } = await db.from("facturacion_config").select("iva_pct").eq("id", true).maybeSingle();
+  const ivaPct = Number(conf?.iva_pct || 0);
+  const subtotal = validas.reduce((s, o) => s + o.precio_cop, 0);
+  const iva = Math.round(subtotal * ivaPct / 100);
+  const total = subtotal + iva;
   const sitio = sitioDe(b.volver);
   const referencia = `PAGO-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
   const centavos = total * 100;
   const { error } = await db.from("pagos").insert({
     referencia, slug: validas[0].slug, curso_id: validas[0].curso_id, nombres, apellidos, cedula, email, telefono,
-    monto_cop: total, sitio,
+    monto_cop: total, subtotal_cop: subtotal, iva_cop: iva, iva_pct: ivaPct, sitio,
   });
   if (error) return json({ error: "No se pudo iniciar el pago. Intenta de nuevo." }, 500);
   const { error: errItems } = await db.from("pago_items").insert(validas.map((o) => ({
@@ -120,5 +132,5 @@ Deno.serve(async (req) => {
     "customer-data:legal-id": cedula,
     "customer-data:legal-id-type": "CC",
   });
-  return json({ referencia, total, url: `https://checkout.wompi.co/p/?${p.toString()}` });
+  return json({ referencia, subtotal, iva, total, url: `https://checkout.wompi.co/p/?${p.toString()}` });
 });

@@ -36,7 +36,7 @@ function claveProvisional() {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Método no permitido", { status: 405 });
-  const secreto = Deno.env.get("WOMPI_EVENTS_SECRET");
+  const secreto = (Deno.env.get("WOMPI_EVENTS_SECRET") || "").trim(); // sin espacios ni saltos al pegar
   if (!secreto) return new Response("Sin configurar", { status: 503 });
 
   let ev: Record<string, any>;
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
   if (errFactura) await nota("Matriculado; la factura no se pudo emitir: " + errFactura.message);
 
   // 4. Correo de bienvenida
-  const url = Deno.env.get("CORREO_URL"), token = Deno.env.get("CORREO_TOKEN");
+  const url = (Deno.env.get("CORREO_URL") || "").trim(), token = (Deno.env.get("CORREO_TOKEN") || "").trim();
   if (!url || !token) {
     await db.from("pagos").update({ correo_estado: "sin_configurar" }).eq("referencia", pago.referencia);
     return ok("matriculado; correo sin configurar");

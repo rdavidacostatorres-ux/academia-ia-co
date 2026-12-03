@@ -135,6 +135,8 @@ const OFERTA_AC={'AC-01':'intro-ia','AC-02':'gemelos','AC-03':'onshape','AC-04':
 const pesos=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 let ofertas=new Map();
 sb().then(s=>s.from('oferta_cursos').select('slug, nombre, precio_cop, codigo, activo')).then(({data})=>{ofertas=new Map((data||[]).filter(o=>o.activo!==false&&Number(o.precio_cop)>0).map(o=>[o.slug,o]));carroLimpiar();pintarCarro()}).catch(()=>{});
+let ivaPct=19;sb().then(s=>s.rpc('iva_actual')).then(({data})=>{if((typeof data==='number'||(typeof data==='string'&&data!==''))&&!isNaN(+data)){ivaPct=+data;pintarCarro()}}).catch(()=>{});
+const conIva=n=>n+Math.round(n*ivaPct/100);
 const ofertaDe=code=>{for(const o of ofertas.values())if(o.codigo===code)return o;return ofertas.get(OFERTA_AC[code])||null};
 
 /* ---------- carrito ---------- */
@@ -148,7 +150,8 @@ function pintarCarro(){const n=carro.length;carroBtn.hidden=!n;document.getEleme
  carroBtn.setAttribute('aria-label',`Carrito: ${n} ${n===1?'curso':'cursos'}`);
  carroLista.innerHTML=carro.map(s=>{const o=ofertas.get(s);return o?`<li><div><b>${esc(o.nombre)}</b><span>${pesos(o.precio_cop)}</span></div><button type="button" data-quitar="${esc(s)}" aria-label="Quitar ${esc(o.nombre)} del carrito">Quitar</button></li>`:''}).join('');
  document.getElementById('carroVacio').hidden=!!n;document.getElementById('carroTotal').hidden=!n;document.getElementById('carroPagar').hidden=!n;
- document.getElementById('carroSuma').textContent=pesos(carroTotal())}
+ const sub=carroTotal();document.getElementById('carroSuma').textContent=pesos(conIva(sub));
+ document.getElementById('carroIva').textContent=n?`Subtotal ${pesos(sub)} + IVA ${ivaPct.toLocaleString('es-CO')} % ${pesos(conIva(sub)-sub)}`:''}
 function agregar(slug){if(!carro.includes(slug)){carro.push(slug);guardarCarro()}pintarCarro()}
 function quitar(slugs){carro=carro.filter(s=>!slugs.includes(s));guardarCarro();pintarCarro()}
 carroLista.addEventListener('click',e=>{const b=e.target.closest('[data-quitar]');if(b)quitar([b.dataset.quitar])});
@@ -164,7 +167,7 @@ route.addEventListener('click',e=>{const b=e.target.closest('.course');if(b)open
 function openC(code){const it=ALL.find(x=>x.c[0]===code);if(!it)return;const {a,l,c}=it;const of=ofertaDe(c[0]);
  shc.innerHTML=`<div class="code">${esc(c[0])} · ${esc(a.name)}</div><h3 id="sh-t">${esc(c[1])}</h3>
  ${a.id==='ac'?`<p>${esc(c[3])}</p>`:''}
- <dl><dt>Área</dt><dd>${esc(a.name)}</dd><dt>Ruta</dt><dd>${esc(l.n)} · ${esc(l.t)}</dd>${a.id==='sol'?`<dt>Duración</dt><dd>${esc(c[2])}</dd><dt>Nota</dt><dd>${esc(c[3])}</dd>`:''}${a.id==='ac'?`<dt>Formato</dt><dd>${esc(c[2])} · aula virtual</dd><dt>Para</dt><dd>${esc(c[4])}</dd>`:''}${a.ally?'<dt>Aliado</dt><dd>Viformar</dd>':''}${of?`<dt>Valor</dt><dd class="price">${pesos(of.precio_cop)}</dd>`:''}</dl>
+ <dl><dt>Área</dt><dd>${esc(a.name)}</dd><dt>Ruta</dt><dd>${esc(l.n)} · ${esc(l.t)}</dd>${a.id==='sol'?`<dt>Duración</dt><dd>${esc(c[2])}</dd><dt>Nota</dt><dd>${esc(c[3])}</dd>`:''}${a.id==='ac'?`<dt>Formato</dt><dd>${esc(c[2])} · aula virtual</dd><dt>Para</dt><dd>${esc(c[4])}</dd>`:''}${a.ally?'<dt>Aliado</dt><dd>Viformar</dd>':''}${of?`<dt>Valor</dt><dd class="price">${pesos(of.precio_cop)} <small>+ IVA</small></dd>`:''}</dl>
  ${a.id==='ac'?`<b>Contenidos</b><ol>${c[5].map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:''}
  <div class="acts">
   ${of?(carro.includes(of.slug)?`<button class="btn pri" type="button" data-ver-carro>Ya está en tu carrito · Ver carrito</button>`:`<button class="btn pri" type="button" data-agregar>Agregar al carrito</button>`)+`<button class="btn gho" type="button" data-pagar>Pagar solo este curso</button>`:`<button class="btn pri" type="button" data-pedir>Solicitar inscripción</button>`}
@@ -178,13 +181,13 @@ function openC(code){const it=ALL.find(x=>x.c[0]===code);if(!it)return;const {a,
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))sheet.close()});
 
 function abrirPago(lista){const d=document.getElementById('pagoDialog'),f=document.getElementById('pagoForm');if(!d||!f)return;
- const items=(lista||carro).filter(x=>ofertas.has(x));if(!items.length)return;const total=items.reduce((t,x)=>t+ofertas.get(x).precio_cop,0);
+ const items=(lista||carro).filter(x=>ofertas.has(x));if(!items.length)return;const sub=items.reduce((t,x)=>t+ofertas.get(x).precio_cop,0),total=conIva(sub);
  const datos={};['nombres','apellidos','cedula','email','telefono'].forEach(k=>datos[k]=f.elements[k].value);
  f.reset();Object.entries(datos).forEach(([k,v])=>f.elements[k].value=v);f.hidden=false;
  f.dataset.items=JSON.stringify(items);f.elements.slug.value=items[0];
  document.getElementById('pagoCurso').textContent=items.length===1?ofertas.get(items[0]).nombre:`${items.length} cursos`;
  document.getElementById('pagoPrecio').textContent=pesos(total);
- const ul=document.getElementById('pagoLista');ul.hidden=items.length<2;ul.innerHTML=items.length<2?'':items.map(x=>`<li><span>${esc(ofertas.get(x).nombre)}</span><b>${pesos(ofertas.get(x).precio_cop)}</b></li>`).join('');
+ const ul=document.getElementById('pagoLista');ul.hidden=false;ul.innerHTML=items.map(x=>`<li><span>${esc(ofertas.get(x).nombre)}</span><b>${pesos(ofertas.get(x).precio_cop)}</b></li>`).join('')+`<li class="pay-iva"><span>IVA ${ivaPct.toLocaleString('es-CO')} %</span><b>${pesos(total-sub)}</b></li><li class="pay-tot"><span>Total a pagar</span><b>${pesos(total)}</b></li>`;
  document.getElementById('pagoTitulo').textContent='Datos para tu matrícula';document.getElementById('pagoBoton').textContent='Ir a pagar '+pesos(total);
  document.getElementById('pagoStatus').textContent='';d.showModal();f.elements[datos.nombres?'acepta':'nombres'].focus()}
 

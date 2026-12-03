@@ -16,3 +16,8 @@
 --
 -- Secretos de las Edge Functions: WOMPI_PUBLIC_KEY, WOMPI_INTEGRITY_SECRET, WOMPI_EVENTS_SECRET, CORREO_URL, CORREO_TOKEN
 -- (opcional SITE_URL). La factura sale con IVA 0, igual que facturar_ingreso(); el tratamiento del IVA lo valida el contador.
+
+-- 3 de diciembre de 2026 · migración pago_en_linea_con_iva
+-- precio_cop de la oferta es ANTES de IVA. crear-pago cobra subtotal + IVA (facturacion_config.iva_pct, hoy 19 %),
+-- guarda subtotal_cop, iva_cop e iva_pct en pagos, y facturar_pago() emite la factura con ese IVA (total = monto cobrado).
+-- iva_actual(): tasa pública para mostrar "+ IVA" y el desglose en la página.
