@@ -278,3 +278,10 @@ function probar() {
   });
   Logger.log('Ejemplo enviado a ' + yo);
 }
+
+/** Envía a tu propio correo un ejemplo del aviso de usuario creado desde Gestión (datos ficticios). */
+function probarCuenta() {
+  const yo = Session.getActiveUser().getEmail();
+  enviarCuenta_({ para: yo, nombres: 'Persona', nombre: 'Persona Ficticia', usuario: 'persona@ejemplo.com', clave: 'Aca-EJEMPLO-123', rol: 'student', sitio: SITIO_POR_DEFECTO });
+  Logger.log('Ejemplo de cuenta creada enviado a ' + yo);
+}
