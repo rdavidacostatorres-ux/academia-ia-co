@@ -1,5 +1,6 @@
 /**
- * AcademIA · Correo de bienvenida después del pago en línea
+ * AcademIA · Correos del aula: bienvenida después del pago en línea (tipo 'bienvenida')
+ *           y aviso de usuario creado desde Gestión (tipo 'cuenta')
  *
  * Lo llama la función wompi-webhook de Supabase cuando un pago queda aprobado.
  * Envía, desde la cuenta que publica este script (contacto@academia-ia.cl):
@@ -40,9 +41,9 @@ function doPost(e) {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || !d.token || !iguales_(String(d.token), token)) return salida_({ ok: false, error: 'token' });
-    if (d.tipo !== 'bienvenida') return salida_({ ok: false, error: 'tipo' });
+    if (d.tipo !== 'bienvenida' && d.tipo !== 'cuenta') return salida_({ ok: false, error: 'tipo' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.para || ''))) return salida_({ ok: false, error: 'correo' });
-    enviarBienvenida_(d);
+    if (d.tipo === 'cuenta') enviarCuenta_(d); else enviarBienvenida_(d);
     return salida_({ ok: true });
   } catch (err) {
     return salida_({ ok: false, error: String(err && err.message || err) });
@@ -65,6 +66,61 @@ function enviarBienvenida_(d) {
     ? 'Bienvenido a AcademIA: tu usuario y contraseña para entrar al aula'
     : 'Pago confirmado: ya estás matriculado en AcademIA';
   GmailApp.sendEmail(d.para, asunto, correoTexto_(d), opciones);
+}
+
+/* ---------- Cuenta creada desde Gestión ---------- */
+
+const ROLES_ = { student: 'estudiante', teacher: 'docente', admin: 'administrador' };
+
+function enviarCuenta_(d) {
+  const sitio = String(d.sitio || SITIO_POR_DEFECTO).replace(/\/$/, '');
+  const rol = ROLES_[d.rol] || 'estudiante';
+  const enlace = d.enlace || (sitio + '/class.html');
+  const nombre = d.nombres || d.nombre || '';
+  const texto = [
+    'Hola ' + nombre + ',', '',
+    '¡Bienvenido a AcademIA! Tu usuario como ' + rol + ' del aula virtual ya fue creado.', '',
+    'Usuario: ' + d.usuario,
+    'Contraseña temporal: ' + d.clave,
+    'La primera vez que entres te pediremos crear tu propia contraseña.', '',
+    'Entra al aula virtual: ' + enlace, '',
+    '¿Dudas? Escríbenos por WhatsApp: ' + WHATSAPP, '', 'AcademIA · Instituto de formación'
+  ].join('\n');
+  GmailApp.sendEmail(d.para, 'Bienvenido a AcademIA: tu usuario fue creado', texto, {
+    htmlBody: cuentaHtml_(d, sitio, rol, enlace, nombre), name: 'AcademIA', replyTo: 'contacto@academia-ia.cl',
+  });
+}
+
+function cuentaHtml_(d, sitio, rol, enlace, nombre) {
+  const tinta = '#25262c', vino = '#a92b32', suave = '#5f626c', linea = '#dedee3', papel = '#f7f7f8';
+  const bienvenida = {
+    estudiante: 'Desde hoy haces parte de una comunidad que aprende para aplicar. En el aula encontrarás tus cursos, materiales, tareas y evaluaciones, y al terminar recibirás un certificado que cualquiera puede verificar en línea.',
+    docente: 'Gracias por sumarte al equipo docente. En el aula podrás publicar tus clases y materiales, calificar las entregas y acompañar a tus estudiantes.',
+    administrador: 'Ya tienes acceso al aula y a Gestión, donde se administran usuarios, matrículas, cursos, facturas y la venta en línea.',
+  }[rol];
+  const acceso = fila_('Usuario', esc_(d.usuario)) + fila_('Contraseña temporal',
+    '<span style="font-family:Consolas,Menlo,monospace;font-size:20px;letter-spacing:.04em;font-weight:700;white-space:nowrap">' + esc_(d.clave) + '</span>');
+  return '<!doctype html><html lang="es"><body style="margin:0;padding:0;background:' + papel + '">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + papel + ';padding:28px 12px"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ' + linea + ';border-radius:16px;font-family:Arial,Helvetica,sans-serif">' +
+    '<tr><td style="padding:24px 28px;border-bottom:1px solid ' + linea + '">' +
+      '<img src="' + sitio + '/logo-final.png" width="40" height="40" alt="" style="vertical-align:middle;border:0">' +
+      '<span style="vertical-align:middle;margin-left:10px;font-size:20px;font-weight:800;color:' + tinta + '">Academ<span style="color:' + vino + '">IA</span></span>' +
+    '</td></tr>' +
+    '<tr><td style="padding:28px">' +
+      '<h1 style="margin:0 0 8px;font-size:24px;line-height:1.25;color:' + tinta + '">¡Bienvenido a AcademIA, ' + esc_(nombre) + '!</h1>' +
+      '<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:' + tinta + '">Tu usuario como <b>' + rol + '</b> del aula virtual ya fue creado.</p>' +
+      '<p style="margin:0 0 6px;font-size:15px;line-height:1.55;color:' + suave + '">' + bienvenida + '</p>' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 0;background:' + papel + ';border-radius:12px">' +
+        '<tr><td style="padding:18px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + acceso + '</table></td></tr></table>' +
+      '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0"><tr><td style="background:' + vino + ';border-radius:999px">' +
+        '<a href="' + esc_(enlace) + '" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none">Entrar al aula virtual</a></td></tr></table>' +
+      '<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:' + suave + '">La primera vez que entres te pediremos crear tu propia contraseña. Después puedes cambiarla cuando quieras con el botón «Cambiar contraseña». Por seguridad, no compartas este correo.</p>' +
+    '</td></tr>' +
+    '<tr><td style="padding:18px 28px;border-top:1px solid ' + linea + ';font-size:12px;line-height:1.5;color:' + suave + '">' +
+      '¿Dudas? Escríbenos por <a href="' + WHATSAPP + '" style="color:' + vino + '">WhatsApp</a> o responde este correo.<br>' +
+      'AcademIA · Instituto de formación · Barranquilla, Colombia' +
+    '</td></tr></table></td></tr></table></body></html>';
 }
 
 /* ---------- Correo ---------- */

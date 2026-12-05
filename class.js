@@ -3654,13 +3654,15 @@ async function crearUsuario(event) {
 
   try {
     const { data, error } = await supabase.functions.invoke('admin-create-user', {
-      body: { nombre, nombres, apellidos, cedula, email, password, role }
+      body: { nombre, nombres, apellidos, cedula, email, password, role, sitio: location.href }
     });
     if (error) throw error;
     if (!data?.user?.id) throw new Error(data?.error || 'No fue posible crear el usuario');
 
     formulario.reset();
-    mostrarToast(`Usuario ${email} creado correctamente`, 'success');
+    mostrarToast(data.correo === 'enviado'
+      ? `Usuario ${email} creado. Le enviamos el correo de bienvenida.`
+      : `Usuario ${email} creado, pero el correo de bienvenida no salió. Entrégale sus datos de acceso.`, data.correo === 'enviado' ? 'success' : 'warning');
   } catch (error) {
     const status = error?.context?.status;
     let mensaje = status === 404

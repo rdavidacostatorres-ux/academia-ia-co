@@ -15,15 +15,20 @@ const generarClave = () => {
   return 'Aca-' + [...a].map(x => c[x % c.length]).join('');
 };
 async function crearCuenta({ nombres, apellidos, cedula, email, password, role }) {
-  const { data, error } = await supabase.functions.invoke('admin-create-user', { body: { nombres, apellidos, cedula, email, password, role, nombre: `${nombres} ${apellidos}`.trim() } });
+  const { data, error } = await supabase.functions.invoke('admin-create-user', { body: { nombres, apellidos, cedula, email, password, role, nombre: `${nombres} ${apellidos}`.trim(), sitio: location.href } });
   if (error) {
     let m = error.message;
     try { const j = await error.context.json(); m = j.error || m; } catch { /* sin detalle */ }
     throw new Error(m);
   }
   if (data?.error) throw new Error(data.error);
+  ultimoCorreo = data.correo || 'omitido';
   return data.user.id;
 }
+let ultimoCorreo = 'omitido';
+const avisoCorreo = (email) => ultimoCorreo === 'enviado'
+  ? `<p class="g-sub" style="margin:10px 0 0;color:var(--ok,#1d7a45)"><i class="fas fa-envelope" aria-hidden="true"></i> Le enviamos un correo de bienvenida a ${esc(email)} con su usuario y su contraseña temporal.</p>`
+  : `<p class="g-error" style="margin:10px 0 0">No se pudo enviar el correo de bienvenida. Entrégale los datos de acceso con el botón de copiar.</p>`;
 async function matricular(ids, curso, rol = 'student') {
   const filas = ids.map(id => ({ estudiante_id: id, curso_id: Number(curso), role_in_curso: rol }));
   const ok = [], fallos = [];
@@ -123,8 +128,9 @@ function nuevoUsuario(rol, alCambiar) {
         titulo: 'Cuenta creada',
         cuerpo: `<p style="margin:0 0 12px"><b>${esc(acceso.nombre)}</b> ya puede entrar al aula${cursos.length ? ` y su matrícula quedó registrada${cursos.length > 1 ? " en " + cursos.length + " cursos" : ""}` : ""}.</p>
           <div class="g-panel" style="background:var(--fondo);font-family:ui-monospace,monospace">Usuario: ${esc(acceso.email)}<br>Contraseña temporal: ${esc(acceso.password)}</div>
+          ${avisoCorreo(acceso.email)}
           ${fallos.length ? `<p class="g-error">${esc(fallos.map(x => x[1]).join(' · '))}</p>` : ''}
-          <p class="g-sub" style="margin-top:10px">Esta contraseña no se vuelve a mostrar. Si se pierde, usa “Enviar enlace para cambiar contraseña” en su ficha.</p>`,
+          <p class="g-sub" style="margin-top:10px">Al entrar por primera vez, el aula le pedirá crear su propia contraseña. Esta contraseña temporal no se vuelve a mostrar. Si se pierde, usa “Enviar enlace para cambiar contraseña” en su ficha.</p>`,
         pie: `<button type="button" class="g-boton g-boton-claro" data-cerrar>Cerrar</button><button type="button" class="g-boton" data-copiar><i class="far fa-copy" aria-hidden="true"></i> Copiar datos de acceso</button>`,
       }).dlg.querySelector('[data-copiar]').addEventListener('click', () => copiarAccesos([acceso]));
     }
@@ -224,13 +230,13 @@ function importarEstudiantes(usuarios, alCambiar) {
           const password = generarClave();
           const id = await crearCuenta({ ...f, password, role: 'student' });
           if (d.curso) { const r = await matricular([id], d.curso); if (r.fallos.length) errores.push(`${f.email}: ${r.fallos[0][1]}`); }
-          accesos.push({ nombre: `${f.nombres} ${f.apellidos}`, email: f.email, password });
+          accesos.push({ nombre: `${f.nombres} ${f.apellidos}`, email: f.email, password, correo: ultimoCorreo });
         } catch (e) { errores.push(`${f.email}: ${mensajeError(e)}`); }
       }
       cerrar(); alCambiar?.();
       const res = dialogo({
         titulo: `${accesos.length} ${accesos.length === 1 ? 'cuenta creada' : 'cuentas creadas'}`,
-        cuerpo: `${accesos.length ? `<p style="margin:0 0 10px">Descarga o copia los datos de acceso para entregárselos. Las contraseñas no se vuelven a mostrar.</p>` : ''}
+        cuerpo: `${accesos.length ? `<p style="margin:0 0 10px">${accesos.filter(a => a.correo === 'enviado').length} de ${accesos.length} recibieron el correo de bienvenida con su usuario y contraseña temporal. Descarga o copia los datos de acceso como respaldo; las contraseñas no se vuelven a mostrar.</p>` : ''}
           ${errores.length ? `<div class="g-error" style="white-space:pre-wrap">${esc(errores.join('\n'))}</div>` : ''}`,
         pie: `<button type="button" class="g-boton g-boton-claro" data-cerrar>Cerrar</button>${accesos.length ? `<button type="button" class="g-boton g-boton-claro" data-copiar>Copiar</button><button type="button" class="g-boton" data-bajar><i class="fas fa-download" aria-hidden="true"></i> Descargar accesos</button>` : ''}`,
       });
